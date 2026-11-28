@@ -9,6 +9,12 @@ Manasika is a student wellness prototype built from the Figma-exported React app
 
 [![Scan to open Manasika](docs/Manasika-Website-QR.png)](https://manasika-wellness.onrender.com)
 
+## Deploy your own Manasika instance
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ShibangiRoy/Manasika)
+
+Click the button to review and provision the services defined in the repository's `render.yaml` on your Render account. Render may ask you to connect GitHub and provide the required API secrets before the services can run. This creates a deployment in your Render workspace; it does not redeploy the shared public site above. The shared site continues to deploy from `main` through its existing Render Blueprint sync.
+
 ## Requirements
 
 - Node.js 22.14 or newer (`.node-version` pins 22.14.0)
