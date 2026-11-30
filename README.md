@@ -63,6 +63,10 @@ The interface reads the visitor’s device clock and local timezone. Date and ti
 
 The provided zodiac prompt/response dataset is served from `shivUIdes/manasika-ui/public/data/western_zodiac_signs.json`. Cosmic Corner validates and loads its 500 records on first use, stores a versioned copy in the browser's `manasika-cosmic-corner` IndexedDB database, and retrieves a sign-matched response using the visitor's local date. Built-in reflections remain available if browser storage or the dataset request is unavailable.
 
+### Vedic Jupiter knowledge graph reference
+
+The supplied Jupiter/Brihaspati Jyotish material is organized as a PostgreSQL schema, source-linked claims, tabular view, and Mermaid graph in `shivUIdes/manasika-ui/public/data/datasets/cosmic_corner/`. The SQL and Markdown files are published as static reference assets by the UI build. The SQL has not been run against a PostgreSQL instance and is not connected to the Cosmic Corner UI or API; all astrology entries are traditional claims transcribed from user-provided material and require editorial source review before being presented as authoritative guidance.
+
 The Figma UI is deployed as a static site and the companion/media API is a separate server. No language-model weights are bundled with the default deployment. The backend synchronizes versioned datasets into SQLite, then builds a reusable term index over support and literature records so Companion can search its stored knowledge directly. New dataset versions are picked up on backend startup. An optional local LoRA pipeline can train adapter weights and serve them separately; see the AI Companion training guide below. Browser IndexedDB data stays on the current browser/device and is not shared between users.
 
 ## AI Companion data
