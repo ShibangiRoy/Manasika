@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import manasikaLogo from "./assets/manasika-logo.webp";
 import { getDatasetReflection } from "./cosmicDataset";
-import { loadAstrologyLibrary, loadCosmicGraph, loadTarotLibrary, type AstrologyLibrary, type CosmicGraph, type CosmicRecord, type GraphNode, type TarotCard, type TarotLibrary } from "./cosmicLibrary";
+import { loadAstrologyLibrary, loadCosmicGraph, loadTarotLibrary, loadVedicJupiterGraph, type AstrologyLibrary, type CosmicGraph, type CosmicRecord, type GraphEdge, type GraphNode, type TarotCard, type TarotLibrary, type VedicJupiterGraph } from "./cosmicLibrary";
 import { getCompanionDatasetReply } from "./companionDataset";
 import { getCreativePrompt, saveCreativeOutput } from "./creativeDataset";
 import { deleteCreativeFile, deleteCreativeMedia, downloadCreativeFile, generateCreativeImage, generateCreativeText as requestCreativeText, getCreativeMediaStatus, getCreativeTrainingConsent, listCreativeMedia, listCreativeUploads, renameCreativeFile, saveCreativeInput, saveTrainingArtwork, setCreativeTrainingConsent, startCreativeSession, uploadCreativeFile, warmCreativeApi, type CreativeMediaItem, type CreativeUpload, type CreativeUploadMedium } from "./creativeMediaApi";
@@ -2773,48 +2773,222 @@ function TarotZone({ setPage }: { setPage: (p: Page) => void }) {
 
 function AstrologyGraph({ setPage }: { setPage: (p: Page) => void }) {
   const [graph, setGraph] = useState<CosmicGraph | null>(null);
-  const [selectedId, setSelectedId] = useState("");
+  const [vedicGraph, setVedicGraph] = useState<VedicJupiterGraph | null>(null);
+  const [selectedId, setSelectedId] = useState("planet:Jupiter");
+  const [selectedEdgeId, setSelectedEdgeId] = useState("");
   const [hoverId, setHoverId] = useState("");
-  const [kind, setKind] = useState("All");
+  const [kind, setKind] = useState("All collections");
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState("");
+  const [vedicError, setVedicError] = useState("");
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
-  useEffect(() => { let live = true; loadCosmicGraph().then((value) => live && setGraph(value)).catch(() => live && setError("The knowledge map could not be loaded. Please refresh and try again.")); return () => { live = false; }; }, []);
-  const nodes = useMemo(() => {
-    if (!graph) return [] as GraphNode[];
-    const preferred = graph.nodes.filter((node) => ["sign", "planet", "house", "aspect", "theme", "event", "category", "phase", "dataset"].includes(node.kind.toLowerCase()));
-    const unique = new Map<string, GraphNode>();
-    preferred.sort((a,b) => (b.count - a.count) || a.label.localeCompare(b.label)).forEach((node) => { if (!unique.has(node.id)) unique.set(node.id, node); });
-    const chosen = [...unique.values()];
-    const byKind = (wanted: string, count: number) => chosen.filter((node) => node.kind.toLowerCase() === wanted).slice(0, count);
-    return kind === "All" ? [...byKind("sign",12), ...byKind("planet",14), ...byKind("house",12), ...byKind("aspect",10), ...byKind("theme",10), ...byKind("event",8), ...byKind("phase",6), ...byKind("category",6), ...byKind("dataset",4)].slice(0,72) : byKind(kind === "Zodiac" ? "sign" : kind.toLowerCase(), 48);
-  }, [graph, kind]);
-  const points = useMemo(() => nodes.map((node,index) => {
-    const count = Math.max(nodes.length,1);
-    const baseY = 1 - (index / Math.max(count - 1,1)) * 2;
-    const radius = Math.sqrt(1-baseY*baseY);
-    const theta = Math.PI * (3 - Math.sqrt(5)) * index;
-    const baseX = Math.cos(theta)*radius;
-    const baseZ = Math.sin(theta)*radius;
+
+  useEffect(() => {
+    let live = true;
+    loadCosmicGraph()
+      .then((value) => { if (live) setGraph(value); })
+      .catch(() => { if (live) setError("The knowledge constellation could not be loaded. Please refresh and try again."); });
+    loadVedicJupiterGraph()
+      .then((value) => { if (live) setVedicGraph(value); })
+      .catch(() => { if (live) setVedicError("The curated Vedic relationship layer is unavailable. The broader dataset map is still available."); });
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setExpanded(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [expanded]);
+
+  const fullGraph = useMemo(() => {
+    if (!graph) return null;
+    const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+    for (const node of vedicGraph?.nodes || []) {
+      const current = nodes.get(node.id);
+      nodes.set(node.id, current ? {
+        ...current,
+        label: node.label,
+        description: node.description,
+        tradition: node.tradition,
+        attributes: node.attributes,
+        sources: node.sources,
+        count: Math.max(current.count, node.count),
+      } : node);
+    }
+    const baseEdges = graph.edges.map((edge, index) => ({ ...edge, id: edge.id || `dataset-link-${index}` }));
+    const semanticEdges = (vedicGraph?.edges || []).filter((edge) => nodes.has(edge.source) && nodes.has(edge.target));
+    return {
+      ...graph,
+      nodes: [...nodes.values()],
+      edges: [...baseEdges, ...semanticEdges],
+    } satisfies CosmicGraph;
+  }, [graph, vedicGraph]);
+
+  const allNodes = fullGraph?.nodes || [];
+  const allEdges = fullGraph?.edges || [];
+  const nodeMatchesKind = (node: GraphNode) => {
+    const type = node.kind.toLowerCase();
+    if (kind === "All collections") return true;
+    if (kind === "Vedic / Jyotish") return node.tradition === "Vedic astrology / Jyotish";
+    if (kind === "Zodiac") return type === "sign" || type === "vedic:rashi";
+    if (kind === "Graha") return type === "planet" || type.startsWith("vedic:graha") || type === "vedic:epithet";
+    if (kind === "Bhava") return type === "house" || type.startsWith("vedic:house");
+    if (kind === "Aspect") return type === "aspect" || type === "vedic:aspect";
+    if (kind === "Themes") return type === "theme" || type === "vedic:karakatva" || type === "vedic:concept" || type === "vedic:guna";
+    if (kind === "Events") return type === "event" || type === "phase" || type === "vedic:nakshatra" || type === "vedic:yoga" || type === "vedic:dasha_system";
+    if (kind === "Collections") return type === "dataset" || type === "category";
+    return false;
+  };
+  const filteredNodes = useMemo(() => {
+    const matching = allNodes.filter((node) => {
+      if (!nodeMatchesKind(node)) return false;
+      if (!query.trim()) return true;
+      return `${node.label} ${node.kind} ${node.description || ""} ${node.tradition || ""}`.toLowerCase().includes(query.trim().toLowerCase());
+    });
+    if (query.trim()) return matching.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    if (kind === "Vedic / Jyotish") return matching.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    if (kind === "All collections") {
+      const vedicNodes = matching.filter((node) => node.tradition === "Vedic astrology / Jyotish");
+      const general = matching.filter((node) => node.tradition !== "Vedic astrology / Jyotish").sort((a, b) => b.count - a.count);
+      return [...new Map([...general, ...vedicNodes].map((node) => [node.id, node])).values()];
+    }
+    return matching.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }, [allNodes, kind, query]);
+
+  const points = useMemo(() => filteredNodes.map((node, index) => {
+    const seed = [...node.id].reduce((sum, character) => sum + character.charCodeAt(0), 0);
+    const angle = seed * 2.399963229728653 + index * .31;
+    const spread = .055 + (index % 7) * .012;
+    const clusters: Record<string, [number, number, number]> = {
+      "vedic:epithet": [-.57, -.12, .18], "vedic:sage": [-.82, -.35, -.1], "vedic:text_tradition": [-.78, -.5, .05], "vedic:deity_group": [-.5, -.6, -.24],
+      "vedic:rashi": [-.48, -.62, -.02], "sign": [-.47, -.57, -.18], "vedic:nakshatra": [.22, -.67, .08], "vedic:karakatva": [-.7, .35, .05],
+      "vedic:element": [.67, -.43, -.08], "vedic:guna": [.72, -.04, .12], "vedic:constitution": [.74, .32, -.04], "vedic:varna": [.52, .56, .08],
+      "vedic:house": [.3, .62, -.08], "vedic:house_group": [.51, .5, .12], "vedic:house_direction": [.7, .54, -.1], "vedic:yoga": [.14, .66, .05], "vedic:dasha_system": [.03, .78, -.1],
+      "vedic:mantra": [-.38, .68, .1], "vedic:weekday": [-.62, .56, -.12], "vedic:gemstone": [-.78, .4, .08], "vedic:concept": [0, .08, .12],
+      planet: [0, 0, .05], theme: [-.03, .18, -.12], house: [.25, .35, .02], aspect: [.58, .12, -.08], event: [.1, -.5, .04], phase: [-.12, -.55, .1], category: [.7, .02, .08], dataset: [-.65, .02, -.2],
+    };
+    const anchor = clusters[node.kind.toLowerCase()] || (node.tradition ? [.05, -.1, 0] as [number, number, number] : [0, 0, 0] as [number, number, number]);
+    let bx = anchor[0] + Math.cos(angle) * spread;
+    let by = anchor[1] + Math.sin(angle * .87) * spread;
+    let bz = anchor[2] + Math.sin(angle * 1.31) * spread;
+    if (node.id === "planet:Jupiter") { bx = 0; by = 0; bz = .8; }
+    const magnitude = Math.sqrt(bx * bx + by * by + bz * bz);
+    if (magnitude > .92) { bx *= .92 / magnitude; by *= .92 / magnitude; bz *= .92 / magnitude; }
     const yaw = pointer.x * .58;
     const pitch = pointer.y * .38;
-    const yawX = baseX*Math.cos(yaw) + baseZ*Math.sin(yaw);
-    const yawZ = -baseX*Math.sin(yaw) + baseZ*Math.cos(yaw);
-    const y = baseY*Math.cos(pitch) - yawZ*Math.sin(pitch);
-    const z = baseY*Math.sin(pitch) + yawZ*Math.cos(pitch);
-    const perspective = 1 / (1.5 - z*.35);
-    return { node, x: 360 + yawX * 265 * perspective, y: 255 + y * 195 * perspective, depth:z, size: Math.max(3.5, Math.min(9, 3.5 + Math.log2(node.count+1))) };
-  }), [nodes, pointer]);
-  const byId = new Map(points.map((point) => [point.node.id, point]));
-  const selected = graph?.nodes.find((node) => node.id === selectedId) || null;
+    const yawX = bx * Math.cos(yaw) + bz * Math.sin(yaw);
+    const yawZ = -bx * Math.sin(yaw) + bz * Math.cos(yaw);
+    const y = by * Math.cos(pitch) - yawZ * Math.sin(pitch);
+    const z = by * Math.sin(pitch) + yawZ * Math.cos(pitch);
+    const perspective = 1 / (1.46 - z * .28);
+    const count = Math.max(1, node.count);
+    return { node, x: 540 + yawX * 385 * perspective, y: 370 + y * 285 * perspective, depth: z, size: Math.max(3.3, Math.min(10, 3.2 + Math.log2(count + 1) * .85)) };
+  }), [filteredNodes, pointer]);
+  const byId = useMemo(() => new Map(points.map((point) => [point.node.id, point])), [points]);
+  const selected = allNodes.find((node) => node.id === selectedId) || null;
+  const selectedEdge = allEdges.find((edge) => edge.id === selectedEdgeId) || null;
   const focusId = hoverId || selectedId;
-  const focusEdges = new Set((graph?.edges || []).filter((edge) => edge.source === focusId || edge.target === focusId).map((edge) => `${edge.source}|${edge.target}`));
-  const focusNodes = new Set((graph?.edges || []).filter((edge) => edge.source === focusId || edge.target === focusId).map((edge) => edge.source === focusId ? edge.target : edge.source));
-  const links = (graph?.edges || []).filter((edge) => byId.has(edge.source) && byId.has(edge.target)).sort((a,b) => b.count-a.count).slice(0,180);
-  const related = selected ? (graph?.edges || []).filter((edge) => edge.source === selected.id || edge.target === selected.id).map((edge) => graph?.nodes.find((node) => node.id === (edge.source === selected.id ? edge.target : edge.source))).filter((node): node is GraphNode => !!node).sort((a,b) => b.count-a.count).slice(0,6) : [];
-  return <CosmicSubPage setPage={setPage} title="The astrology knowledge map" subtitle="A first, explorable map of concepts appearing together in the supplied astrology datasets.">
-    <section className="cosmic-graph-panel"><div className="cosmic-graph-heading"><div><Kicker>Dataset constellation</Kicker><h2>Follow a thread of meaning</h2><p>Each line represents concepts found together in source records. It does not imply a causal or predictive relationship.</p></div><div className="tag-wrap">{["All", "Zodiac", "Planet", "House", "Aspect", "Theme", "Event", "Phase"].map((item) => <Tag key={item} active={kind === item} onClick={() => setKind(item)}>{item}</Tag>)}</div></div>
-    {error && <p role="status" className="cosmic-error">{error}</p>}{!graph && !error && <p>Gathering the constellation…</p>}
-    {graph && <div className="cosmic-graph-layout"><div className="cosmic-graph-canvas" onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setPointer({ x: Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1)), y: Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1)) }); }} onPointerLeave={() => { setPointer({ x: 0, y: 0 }); setHoverId(""); }}><svg viewBox="0 0 720 520" role="img" aria-label="Interactive spherical astrology knowledge graph that gently turns with the pointer"><defs><radialGradient id="cosmic-sphere" cx="38%" cy="30%"><stop offset="0" stopColor="#303759"/><stop offset="1" stopColor="#11172b"/></radialGradient><filter id="cosmic-glow-gold" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="cosmic-glow-violet" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="cosmic-glow-green" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle cx="360" cy="255" r="210" fill="url(#cosmic-sphere)" stroke="#a697c7" strokeOpacity=".7" strokeWidth="1.5"/><ellipse cx="360" cy="255" rx="210" ry="68" fill="none" stroke="#c4b5e4" strokeOpacity=".24"/><ellipse cx="360" cy="255" rx="210" ry="134" fill="none" stroke="#c4b5e4" strokeOpacity=".2"/><ellipse cx="360" cy="255" rx="68" ry="210" fill="none" stroke="#c4b5e4" strokeOpacity=".2"/><ellipse cx="360" cy="255" rx="134" ry="210" fill="none" stroke="#c4b5e4" strokeOpacity=".17"/>{Array.from({ length: 64 }, (_, index) => <circle key={`star-${index}`} className="cosmic-graph-star" cx={12 + ((index * 137) % 696)} cy={10 + ((index * 83) % 500)} r={index % 9 === 0 ? 1.8 : .9} fill={index % 3 === 0 ? "#f4d36e" : index % 3 === 1 ? "#c4a8ff" : "#8fe4b2"} opacity={.28 + (index % 5) * .1} style={{ animationDelay: `${(index % 8) * -.43}s` }} />)}{links.map((edge,index) => { const a=byId.get(edge.source), b=byId.get(edge.target); if(!a||!b)return null; const focused=focusEdges.has(`${edge.source}|${edge.target}`); return <line key={`${edge.source}-${edge.target}-${index}`} className={`cosmic-graph-link ${focused ? "is-focused" : ""}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={focused ? "#f4d36e" : "#c5b1e3"} strokeOpacity={focusId ? (focused ? .92 : .045) : Math.min(.14+edge.count*.035,.48)} strokeWidth={focused ? 1.8 : .8}/>; })}{points.map(({node,x,y,depth,size},index) => { const palette=[{color:"#f4d36e",filter:"cosmic-glow-gold"},{color:"#c4a8ff",filter:"cosmic-glow-violet"},{color:"#8fe4b2",filter:"cosmic-glow-green"}]; const glow=palette[index%palette.length]; const focused=focusId===node.id; const neighbor=focusNodes.has(node.id); return <g key={node.id} className={`cosmic-graph-node ${focused ? "is-focused" : ""} ${neighbor ? "is-neighbor" : ""} ${focusId && !focused && !neighbor ? "is-dimmed" : ""}`} role="button" tabIndex={0} aria-label={`${node.label}, ${node.kind}, ${node.count} dataset mentions`} onPointerEnter={() => setHoverId(node.id)} onPointerLeave={() => setHoverId("")} onFocus={() => setHoverId(node.id)} onBlur={() => setHoverId("")} onClick={() => setSelectedId(node.id)} onKeyDown={(event) => { if(event.key === "Enter" || event.key === " "){ event.preventDefault(); setSelectedId(node.id); } }}><circle className="cosmic-graph-aura" cx={x} cy={y} r={size+8} fill={glow.color} opacity={Math.max(.32, .5+depth*.25)} filter={`url(#${glow.filter})`}/><circle className="cosmic-graph-core" cx={x} cy={y} r={size} fill={glow.color}/>{(size >= 6 || focused || neighbor || selectedId === node.id) && <text x={x} y={y-size-5} textAnchor="middle">{node.label.length > 18 ? `${node.label.slice(0,17)}…` : node.label}</text>}</g>; })}</svg><small>Move your pointer to turn the star sphere · Select a glowing node to inspect its connections · {points.length} nodes shown</small></div><aside className="cosmic-graph-detail"><Kicker>{selected ? selected.kind : "About this map"}</Kicker><h3>{selected?.label || "A sphere of shared ideas"}</h3><p>{selected ? `Appears in ${selected.count.toLocaleString()} dataset records.` : `${graph.nodes.length.toLocaleString()} concepts and ${graph.edges.length.toLocaleString()} co-occurrence links were prepared from the supplied collections.`}</p>{selected && <><small>Connected concepts</small><ul>{related.map((node) => <li key={node.id}><button onClick={() => setSelectedId(node.id)}>{node.label}</button></li>)}</ul></>}<p className="cosmic-data-note">A visual index of text co-occurrence only; not a scientific model or a claim about heavenly influence.</p></aside></div>}
+  const focusEdges = new Set(allEdges.filter((edge) => edge.source === focusId || edge.target === focusId).map((edge) => edge.id));
+  const focusNodes = new Set(allEdges.filter((edge) => edge.source === focusId || edge.target === focusId).map((edge) => edge.source === focusId ? edge.target : edge.source));
+  const links = allEdges.filter((edge) => byId.has(edge.source) && byId.has(edge.target))
+    .sort((a, b) => Number(!!b.predicate) - Number(!!a.predicate) || b.count - a.count);
+  const connected = selected ? allEdges.filter((edge) => edge.source === selected.id || edge.target === selected.id) : [];
+  const nodeFor = (id: string) => allNodes.find((node) => node.id === id);
+  const relatedSources = selectedEdge?.sources || selected?.sources || [];
+  const filters = ["Vedic / Jyotish", "All collections", "Zodiac", "Graha", "Bhava", "Aspect", "Themes", "Events", "Collections"];
+  const categories: Record<string, string> = { "vedic:graha": "Graha", "vedic:epithet": "Vedic epithet", "vedic:rashi": "Rashi", "vedic:nakshatra": "Nakshatra", "vedic:karakatva": "Karakatva", "vedic:element": "Tattva", "vedic:guna": "Guna", "vedic:constitution": "Prakriti", "vedic:varna": "Varna", "vedic:house": "Bhava", "vedic:house_group": "Bhava group", "vedic:house_direction": "Direction", "vedic:yoga": "Yoga", "vedic:dasha_system": "Dasha", "vedic:mantra": "Mantra", "vedic:weekday": "Weekday", "vedic:gemstone": "Gemstone", "vedic:concept": "Concept", planet: "Graha", sign: "Rashi / sign", theme: "Theme", house: "Bhava", aspect: "Aspect", event: "Event", phase: "Lunar phase", dataset: "Dataset", category: "Category" };
+
+  const graphCanvas = <div className="cosmic-graph-canvas cosmic-graph-stage" onPointerMove={(event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setPointer({ x: Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1)), y: Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1)) });
+  }} onPointerLeave={() => { setPointer({ x: 0, y: 0 }); setHoverId(""); }}>
+    <svg viewBox="0 0 1080 740" role="img" aria-label="Interactive star-sphere knowledge graph. Select a node or relationship to inspect its meaning and sources.">
+      <defs>
+        <radialGradient id="cosmic-sphere" cx="50%" cy="48%"><stop offset="0" stopColor="#1e3156" stopOpacity=".42"/><stop offset=".78" stopColor="#142642" stopOpacity=".12"/><stop offset="1" stopColor="#0d1830" stopOpacity=".02"/></radialGradient>
+        <filter id="cosmic-glow-gold" x="-180%" y="-180%" width="460%" height="460%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="cosmic-glow-violet" x="-180%" y="-180%" width="460%" height="460%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="cosmic-glow-green" x="-180%" y="-180%" width="460%" height="460%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <circle cx="540" cy="370" r="330" fill="url(#cosmic-sphere)"/>
+      <ellipse cx="540" cy="370" rx="365" ry="116" fill="none" stroke="#c4b5e4" strokeOpacity=".12"/>
+      <ellipse cx="540" cy="370" rx="365" ry="224" fill="none" stroke="#c4b5e4" strokeOpacity=".09"/>
+      <ellipse cx="540" cy="370" rx="120" ry="315" fill="none" stroke="#c4b5e4" strokeOpacity=".08"/>
+      {Array.from({ length: 136 }, (_, index) => <circle key={`star-${index}`} className="cosmic-graph-star" cx={12 + ((index * 137) % 1056)} cy={8 + ((index * 83) % 720)} r={index % 11 === 0 ? 1.7 : .75} fill={index % 3 === 0 ? "#f4d36e" : index % 3 === 1 ? "#c4a8ff" : "#8fe4b2"} opacity={.2 + (index % 6) * .08} style={{ animationDelay: `${(index % 9) * -.43}s` }} />)}
+      {links.map((edge, index) => {
+        const a = byId.get(edge.source), b = byId.get(edge.target);
+        if (!a || !b) return null;
+        const focused = focusEdges.has(edge.id);
+        const chosen = selectedEdgeId === edge.id;
+        const semantic = !!edge.predicate;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const curve = (index % 2 ? 1 : -1) * Math.min(38, 8 + Math.hypot(dx, dy) * .055);
+        const length = Math.max(1, Math.hypot(dx, dy));
+        const cx = (a.x + b.x) / 2 - (dy / length) * curve;
+        const cy = (a.y + b.y) / 2 + (dx / length) * curve;
+        const label = `${nodeFor(edge.source)?.label || edge.source} ${edge.predicate || "appears with in supplied dataset"} ${nodeFor(edge.target)?.label || edge.target}`;
+        return <g key={edge.id || `${edge.source}-${edge.target}-${index}`} className={`cosmic-graph-edge ${focused ? "is-focused" : ""} ${chosen ? "is-chosen" : ""}`} role="button" tabIndex={0} aria-label={label} onPointerEnter={() => setHoverId(edge.source)} onPointerLeave={() => setHoverId("")} onClick={() => { setSelectedEdgeId(edge.id || ""); setSelectedId(""); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedEdgeId(edge.id || ""); setSelectedId(""); } }}>
+          <path className="cosmic-graph-link-hit" d={`M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`}/>
+          <path className={`cosmic-graph-link ${semantic ? "is-semantic" : "is-cooccurrence"}`} d={`M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`} stroke={chosen || focused ? "#f4d36e" : semantic ? "#e3c871" : "#bba9df"} strokeOpacity={focusId ? (focused || chosen ? .92 : .035) : semantic ? .48 : Math.min(.08 + edge.count * .00012, .28)} strokeWidth={chosen ? 2.4 : semantic ? 1.2 : .65}/>
+        </g>;
+      })}
+      {points.map(({ node, x, y, depth, size }, index) => {
+        const palette = [{ color: "#f4d36e", filter: "cosmic-glow-gold" }, { color: "#c4a8ff", filter: "cosmic-glow-violet" }, { color: "#8fe4b2", filter: "cosmic-glow-green" }];
+        const glow = palette[index % palette.length];
+        const focused = focusId === node.id;
+        const neighbor = focusNodes.has(node.id);
+        const isCenter = node.id === "planet:Jupiter";
+        return <g key={node.id} className={`cosmic-graph-node ${focused ? "is-focused" : ""} ${neighbor ? "is-neighbor" : ""} ${focusId && !focused && !neighbor ? "is-dimmed" : ""} ${isCenter ? "is-root" : ""}`} role="button" tabIndex={0} aria-label={`${node.label}, ${categories[node.kind.toLowerCase()] || node.kind}, ${node.count.toLocaleString()} mentions`} onPointerEnter={() => { setHoverId(node.id); setSelectedEdgeId(""); }} onPointerLeave={() => setHoverId("")} onFocus={() => setHoverId(node.id)} onBlur={() => setHoverId("")} onClick={() => { setSelectedId(node.id); setSelectedEdgeId(""); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedId(node.id); setSelectedEdgeId(""); } }}>
+          <circle className="cosmic-graph-aura" cx={x} cy={y} r={size + (isCenter ? 24 : 10)} fill={glow.color} opacity={Math.max(.28, .47 + depth * .22)} filter={`url(#${glow.filter})`}/>
+          {isCenter && <circle cx={x} cy={y} r="27" fill="none" stroke="#f4d36e" strokeOpacity=".58" strokeDasharray="2 5" className="cosmic-jupiter-orbit"/>}
+          <circle className="cosmic-graph-core" cx={x} cy={y} r={size + (isCenter ? 5 : 0)} fill={glow.color}/>
+          {(size >= 6.2 || focused || neighbor || isCenter) && <text x={x} y={y - size - (isCenter ? 18 : 7)} textAnchor="middle">{node.label.length > 23 ? `${node.label.slice(0, 22)}…` : node.label}</text>}
+        </g>;
+      })}
+    </svg>
+    <div className="cosmic-graph-stage-footer"><span>Move pointer to turn the constellation · Select a node or line to inspect its connections</span><span>{points.length} nodes · {links.length} visible links</span></div>
+  </div>;
+
+  const panel = <aside className="cosmic-graph-detail cosmic-graph-inspector">
+    {selectedEdge ? <>
+      <Kicker>Established relationship</Kicker>
+      <h3>{nodeFor(selectedEdge.source)?.label} <span className="cosmic-edge-predicate">{selectedEdge.predicate || "appears with"}</span> {nodeFor(selectedEdge.target)?.label}</h3>
+      <p>{selectedEdge.claimText || "These concepts appear together in the supplied dataset. This co-occurrence does not assert a causal relationship."}</p>
+      {selectedEdge.value && Object.keys(selectedEdge.value).length > 0 && <dl className="cosmic-graph-attributes">{Object.entries(selectedEdge.value).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{Array.isArray(value) ? value.join(", ") : String(value)}</dd></div>)}</dl>}
+      {selectedEdge.claimStatus && <p className="cosmic-data-note">Status: {selectedEdge.claimStatus.replaceAll("_", " ")}{selectedEdge.reviewNote ? ` · ${selectedEdge.reviewNote}` : ""}</p>}
+      <div className="cosmic-graph-edge-targets"><button onClick={() => { setSelectedId(selectedEdge.source); setSelectedEdgeId(""); }}>{nodeFor(selectedEdge.source)?.label} details</button><button onClick={() => { setSelectedId(selectedEdge.target); setSelectedEdgeId(""); }}>{nodeFor(selectedEdge.target)?.label} details</button></div>
+    </> : <>
+      <Kicker>{selected ? categories[selected.kind.toLowerCase()] || selected.kind : "Graph guide"}</Kicker>
+      <h3>{selected?.label || "A universe of connected ideas"}</h3>
+      <p>{selected?.description || "Explore astronomy and astrology concepts, then select a glowing point or curved link to read its meaning, relation type, and available references."}</p>
+      {selected && <p className="cosmic-graph-mention">{selected.tradition ? "Curated Vedic astrology / Jyotish entry" : `${selected.count.toLocaleString()} co-occurrence mentions in supplied collections`}</p>}
+      {selected?.attributes && Object.keys(selected.attributes).length > 0 && <dl className="cosmic-graph-attributes">{Object.entries(selected.attributes).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{Array.isArray(value) ? value.join(", ") : typeof value === "object" ? JSON.stringify(value) : String(value)}</dd></div>)}</dl>}
+      {selected && connected.length > 0 && <><small className="cosmic-graph-list-label">All connected relationships · {connected.length}</small><ul className="cosmic-graph-related">{connected.map((edge) => {
+        const otherId = edge.source === selected.id ? edge.target : edge.source;
+        const other = nodeFor(otherId);
+        return other ? <li key={edge.id}><button onClick={() => { setSelectedId(""); setSelectedEdgeId(edge.id || ""); }}><span>{edge.predicate || "appears with"}</span>{other.label}</button></li> : null;
+      })}</ul></>}
+      {selected && connected.length === 0 && <p>No linked records are available in this view yet.</p>}
+    </>}
+    {relatedSources.length > 0 && <div className="cosmic-graph-sources"><small>References supplied with this entry</small>{relatedSources.map((source) => <a key={source.slug} href={source.url} target="_blank" rel="noreferrer">{source.label}<span>{source.note}</span></a>)}</div>}
+    <p className="cosmic-data-note">Vedic entries are traditional Jyotish claims from the supplied references, not a complete corpus of the four Vedas or a scientific/astronomical model. Co-occurrence links are dataset associations, not predictions or proof.</p>
+  </aside>;
+
+  const stats = fullGraph ? `${fullGraph.nodes.length.toLocaleString()} concepts · ${fullGraph.edges.length.toLocaleString()} links · ${vedicGraph?.edge_count ?? 0} sourced Jyotish relationships` : "Loading concepts and references…";
+  return <CosmicSubPage setPage={setPage} title="The Vedic and astrology knowledge universe" subtitle="Explore a spacious, source-aware constellation across Manasika's supplied cosmic collections.">
+    <section className={`cosmic-graph-panel cosmic-universe-panel ${expanded ? "is-expanded" : ""}`}>
+      <div className="cosmic-graph-heading cosmic-universe-heading">
+        <div><Kicker>Cosmic knowledge universe</Kicker><h2>Every idea has a place in the sky</h2><p>{stats}. Gold links are curated Jyotish relationships; violet links show concepts appearing together in dataset records.</p></div>
+        <div className="cosmic-graph-heading-actions"><button type="button" className="cosmic-graph-expand" onClick={() => setExpanded((value) => !value)}>{expanded ? "Close expanded view" : "Expand graph"}</button><button type="button" className="cosmic-graph-expand cosmic-graph-close" onClick={() => setPage("cosmic")}>Back to Cosmic Corner</button></div>
+      </div>
+      <div className="cosmic-universe-controls">
+        <div className="cosmic-graph-filters" aria-label="Filter knowledge graph">{filters.map((item) => <Tag key={item} active={kind === item} onClick={() => { setKind(item); setSelectedEdgeId(""); }}>{item}</Tag>)}</div>
+        <label className="cosmic-graph-search"><Icon name="search"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a graha, rashi, concept, or source…" aria-label="Search graph concepts"/>{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear graph search">×</button>}</label>
+      </div>
+      <div className="cosmic-graph-legend"><span><i className="legend-jyotish"/>Curated Jyotish relation</span><span><i className="legend-cooccurrence"/>Dataset co-occurrence</span><small>{vedicGraph?.node_count ?? 0} Jupiter term nodes · {vedicGraph?.sources.length ?? 0} linked references</small></div>
+      {error && <p role="status" className="cosmic-error">{error}</p>}{vedicError && <p role="status" className="cosmic-data-note">{vedicError}</p>}{!fullGraph && !error && <p>Gathering the constellation…</p>}
+      {fullGraph && <div className="cosmic-graph-layout cosmic-universe-layout">{graphCanvas}{panel}</div>}
     </section>
   </CosmicSubPage>;
 }

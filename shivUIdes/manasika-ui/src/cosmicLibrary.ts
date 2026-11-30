@@ -44,14 +44,48 @@ export type TarotLibrary = {
   cards: TarotCard[];
 };
 
-export type GraphNode = { id: string; label: string; kind: string; count: number };
-export type GraphEdge = { source: string; target: string; count: number; datasets: string[] };
+export type GraphSource = { slug: string; label: string; url: string; note: string };
+export type GraphNode = {
+  id: string;
+  label: string;
+  kind: string;
+  count: number;
+  description?: string;
+  tradition?: string;
+  attributes?: Record<string, unknown>;
+  sources?: GraphSource[];
+};
+export type GraphEdge = {
+  id?: string;
+  source: string;
+  target: string;
+  count: number;
+  datasets: string[];
+  predicate?: string;
+  claimText?: string;
+  claimStatus?: string;
+  reviewNote?: string;
+  value?: Record<string, unknown>;
+  sources?: GraphSource[];
+};
 export type CosmicGraph = {
   version: number;
   record_count: number;
   source_rows: Record<string, number>;
   nodes: GraphNode[];
   edges: GraphEdge[];
+};
+
+export type VedicJupiterGraph = {
+  version: number;
+  tradition: string;
+  scope: string;
+  record_count: number;
+  node_count: number;
+  edge_count: number;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  sources: GraphSource[];
 };
 
 const cosmicPath = `${import.meta.env.BASE_URL}data/cosmic`;
@@ -79,4 +113,10 @@ export function loadTarotLibrary() {
 export function loadCosmicGraph() {
   if (!graphPromise) graphPromise = fetchCosmic<CosmicGraph>("knowledge-graph.json").catch((error) => { graphPromise = null; throw error; });
   return graphPromise;
+}
+
+let vedicJupiterGraphPromise: Promise<VedicJupiterGraph> | null = null;
+export function loadVedicJupiterGraph() {
+  if (!vedicJupiterGraphPromise) vedicJupiterGraphPromise = fetchCosmic<VedicJupiterGraph>("vedic-jupiter-graph.json").catch((error) => { vedicJupiterGraphPromise = null; throw error; });
+  return vedicJupiterGraphPromise;
 }
