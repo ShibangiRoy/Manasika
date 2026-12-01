@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Luminous Ball Pointer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      /* Hides the default system arrow */
+      cursor: none; 
+    }
+
+    body {
+      height: 100vh;
+      background-color: #090a0f; /* Dark background makes the glow pop */
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #ffffff;
+      font-family: sans-serif;
+    }
+
+    /* The Luminous Ball */
+    .luminous-pointer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      /* Core bright white center fading into cyan */
+      background: radial-gradient(circle, #ffffff 10%, #00f3ff 60%, transparent 100%);
+      /* Layered shadows create the outer neon aura */
+      box-shadow: 
+        0 0 15px #00f3ff,
+        0 0 35px #00f3ff,
+        0 0 70px #0077ff;
+      /* Prevents the ball from blocking clicks on buttons/links beneath it */
+      pointer-events: none; 
+      /* Centers the ball directly on the mouse tip */
+      transform: translate(-50%, -50%);
+      /* Smooth trailing delay (remove transition for instant 1:1 tracking) */
+      transition: transform 0.06s ease-out;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="luminous-pointer" id="pointer"></div>
+  <h1>Move your cursor around</h1>
+
+  <script>
+    const pointer = document.getElementById('pointer');
+
+    document.addEventListener('mousemove', (e) => {
+      // Moves the ball to the exact X and Y coordinates of the mouse
+      pointer.style.transform = `translate(calc(${e.clientX}px - 50%), calc(${e.clientY}px - 50%))`;
+    });
+  </script>
+
+</body>
+</html>
