@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic &amp; Vedic Knowledge Graph — Starry Void Observatory</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="manasika-controls.css" />
+</head>
+<body>
+  <!-- Main 3D WebGL2 Canvas -->
+  <canvas id="cosmos-canvas"></canvas>
+  <!-- Crisp 2D Canvas for Depth-Faded Labels, Reticles & Cursor Aura -->
+  <canvas id="hud-canvas"></canvas>
+
+  <!-- Top Left Header & Telemetry -->
+  <header class="hud-panel hud-header">
+    <div class="brand-row">
+      <span class="brand-orb"></span>
+      <div>
+        <h1>Jyotish &amp; Cosmic Knowledge Graph</h1>
+        <p class="subtitle">Planetary Models, Vedic Linkings &amp; Multi-Dataset Expanse</p>
+      </div>
+    </div>
+    <div class="stats-strip" id="stats-strip">
+      <span class="stat-pill"><strong id="stat-nodes">0</strong> Orbs</span>
+      <span class="stat-pill"><strong id="stat-edges">0</strong> Linkings</span>
+      <span class="stat-pill"><strong id="stat-records">0</strong> Dataset Entries</span>
+    </div>
+  </header>
+
+  <!-- Top Center Search & Domain Filters -->
+  <nav class="hud-panel hud-controls-top">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input
+        id="search-input"
+        type="text"
+        placeholder="Search planets, Brihaspati, Rashis, Nakshatras, Tarot..."
+        autocomplete="off"
+      />
+      <div id="search-results" class="search-dropdown hidden"></div>
+    </div>
+    <div class="filter-pills" id="filter-pills">
+      <button class="pill active" data-filter="all">All Cosmos</button>
+      <button class="pill" data-filter="navagraha">Navagraha &amp; Planets</button>
+      <button class="pill" data-filter="vedic_jupiter">Brihaspati &amp; Vedic</button>
+      <button class="pill" data-filter="rashi_nakshatra">Rashis &amp; Nakshatras</button>
+      <button class="pill" data-filter="bhava_aspect">Bhavas &amp; Aspects</button>
+      <button class="pill" data-filter="lunar_solar">Lunar &amp; Solar</button>
+      <button class="pill" data-filter="tarot">Tarot</button>
+    </div>
+  </nav>
+
+  <!-- Bottom Left Motion & Tour Dock -->
+  <section class="hud-panel hud-dock">
+    <div class="tour-row">
+      <button class="tour-btn" data-focus="planet:sun">☀ Surya Core</button>
+      <button class="tour-btn highlight" data-focus="planet:jupiter">♃ Brihaspati</button>
+      <button class="tour-btn" data-focus="planet:saturn">♄ Shani Rings</button>
+      <button class="tour-btn" data-focus="planet:rahu">☊ Rahu Node</button>
+      <button class="tour-btn" id="btn-reset-view">✧ Reset Expanse</button>
+    </div>
+    <div class="sliders-row">
+      <label class="slider-ctrl">
+        <span>Cursor Motion</span>
+        <input id="ctrl-cursor" type="range" min="0" max="2" step="0.05" value="1.15" />
+      </label>
+      <label class="slider-ctrl">
+        <span>Orb Radiance</span>
+        <input id="ctrl-bloom" type="range" min="0.4" max="2.2" step="0.05" value="1.25" />
+      </label>
+      <button class="toggle-btn active" id="btn-orbit">Orbits: Live</button>
+      <button class="toggle-btn active" id="btn-labels">Labels: On</button>
+      <button class="toggle-btn active" id="btn-links">All Links: On</button>
+    </div>
+    <div class="hint-line">
+      Move cursor to steer the starry expanse · Drag to orbit · Scroll to zoom · Click any orb or planet to inspect
+    </div>
+  </section>
+
+  <!-- Floating Hover Tooltip -->
+  <div id="hover-tooltip" class="hover-tooltip hidden"></div>
+
+  <!-- Right Slide-in Inspector Drawer -->
+  <aside id="inspector-drawer" class="hud-panel inspector hidden">
+    <button id="btn-close-inspector" class="close-btn" title="Close">✕</button>
+    <div id="inspector-content"></div>
+  </aside>
+
+  <!-- Data & WebGL2 Engine -->
+  <script src="graph_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

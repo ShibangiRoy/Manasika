@@ -1,0 +1,70 @@
+/* Manasika control treatment; the supplied WebGL graph and its planetary styling stay untouched. */
+.search-wrap #search-input {
+  border-color: rgba(79, 104, 127, 0.24);
+  border-radius: 12px;
+  background: #fffdf8;
+  color: #334052;
+}
+
+.search-wrap #search-input::placeholder { color: #7b8589; }
+.search-wrap #search-input:focus { border-color: #8c7ca6; background: #fffefa; }
+.search-icon { color: #6a7880; }
+.search-dropdown { background: #fffefa; border-color: rgba(79, 104, 127, 0.2); }
+.search-item { color: #334052; }
+.search-item:hover { background: #f0edf5; }
+.search-item-cat { color: #728080; }
+
+.filter-pills .pill {
+  border: 1px solid rgba(76, 95, 105, 0.2);
+  border-radius: 12px;
+  background: #fffefa;
+  color: #52666d;
+}
+
+.filter-pills .pill:hover { color: #344b53; border-color: #9b8bac; }
+.filter-pills .pill.active { background: #eee9f4; border-color: #a293b5; color: #514664; box-shadow: 0 3px 12px rgba(84, 70, 105, 0.1); }
+
+.tour-btn, .toggle-btn {
+  border-color: rgba(76, 95, 105, 0.2);
+  border-radius: 11px;
+  background: #fffefa;
+  color: #52666d;
+}
+
+.tour-btn:hover, .toggle-btn:hover { background: #f1edf5; border-color: #a293b5; color: #443b56; }
+.tour-btn.highlight { background: #f4eee0; border-color: #c9b889; color: #715e39; }
+.toggle-btn.active { background: #e8f0e9; border-color: #9bb6a0; color: #456452; }
+.slider-ctrl { border-color: rgba(76, 95, 105, 0.16); background: #f7f5ef; color: #5e7176; }
+.slider-ctrl input[type="range"] { accent-color: #89799e; }
+
+.cosmic-scope-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 7px;
+  border: 1px solid rgba(76, 95, 105, 0.14);
+  border-radius: 16px;
+  background: #fffefa;
+}
+
+.cosmic-scope-tabs button {
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: #607277;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cosmic-scope-tabs button:hover { background: #f4f1f6; color: #443b56; }
+.cosmic-scope-tabs button[aria-current="page"] { border-color: rgba(132, 116, 157, 0.2); background: #eee9f4; color: #514664; }
+.cosmic-scope-tabs button:focus-visible { outline: 3px solid rgba(132, 116, 157, 0.35); outline-offset: 2px; }
+
+@media (max-width: 680px) {
+  .cosmic-scope-tabs { gap: 5px; }
+  .cosmic-scope-tabs button { flex: 1 1 100%; text-align: left; }
+}

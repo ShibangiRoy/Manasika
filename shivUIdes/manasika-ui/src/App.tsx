@@ -21,6 +21,7 @@ type Page =
   | "zodiac-atlas"
   | "tarot"
   | "astro-graph"
+  | "astro-graph-maximal"
   | "growth"
   | "companion"
   | "support"
@@ -528,7 +529,7 @@ function AppShell({
           {navItems.map((item) => (
             <button
               key={item.id}
-              className={page === item.id || (item.id === "cosmic" && ["zodiac-atlas", "tarot", "astro-graph"].includes(page)) ? "active" : ""}
+              className={page === item.id || (item.id === "cosmic" && ["zodiac-atlas", "tarot", "astro-graph", "astro-graph-maximal"].includes(page)) ? "active" : ""}
               onClick={() => {
                 setPage(item.id);
                 setMobileOpen(false);
@@ -556,7 +557,7 @@ function AppShell({
         {navItems.slice(0, 4).map((item) => (
           <button
             key={item.id}
-            className={page === item.id || (item.id === "cosmic" && ["zodiac-atlas", "tarot", "astro-graph"].includes(page)) ? "active" : ""}
+            className={page === item.id || (item.id === "cosmic" && ["zodiac-atlas", "tarot", "astro-graph", "astro-graph-maximal"].includes(page)) ? "active" : ""}
             onClick={() => setPage(item.id)}
           >
             <Icon name={item.icon} />
@@ -2714,7 +2715,7 @@ function Cosmic({ setPage }: { setPage: (p: Page) => void }) {
         <div className="cosmic-tool-grid">
           <article><span className="cosmic-tool-mark">✧</span><h3>Zodiac atlas</h3><p>Sign profiles, dataset notes on transits, retrogrades, lunar and solar themes.</p><Button variant="ghost" onClick={() => setPage("zodiac-atlas")}>Open zodiac atlas</Button></article>
           <article><span className="cosmic-tool-mark">☾</span><h3>Tarot reflection</h3><p>Explore a card, its traditional symbolism, and a gentle reflection prompt.</p><Button variant="ghost" onClick={() => setPage("tarot")}>Visit tarot</Button></article>
-          <article><span className="cosmic-tool-mark">✦</span><h3>Astrology knowledge map</h3><p>Follow a spherical map of concepts appearing together in the provided datasets.</p><Button variant="ghost" onClick={() => setPage("astro-graph")}>Explore the map</Button></article>
+          <article><span className="cosmic-tool-mark">✦</span><h3>Planetary knowledge graph</h3><p>Choose a minimal or maximal planetary scope to explore the linked cosmic collections.</p><Button variant="ghost" onClick={() => setPage("astro-graph")}>Choose graph scope</Button></article>
         </div>
       </section>
       {compatibilityOpen && <Modal title="Friendship communication styles" close={() => setCompatibilityOpen(false)}><p>This is a playful, traditional astrology reflection—not a measure of compatibility or an outcome forecast.</p><label className="field"><span>Compare {sign} with</span><select value={otherSign} onChange={(event) => setOtherSign(event.target.value as ZodiacSign)}>{zodiacSigns.map((item) => <option key={item}>{item}</option>)}</select></label><div className="recommendation-result"><Icon name="heart" /><div><h3>{sign} + {otherSign}</h3><p>{compatibilityText}</p></div></div><div className="modal-actions"><Button onClick={() => setCompatibilityOpen(false)}>Done</Button></div></Modal>}
@@ -2812,10 +2813,28 @@ function AstrologyGraph({ setPage }: { setPage: (p: Page) => void }) {
   const focusNodes = new Set((graph?.edges || []).filter((edge) => edge.source === focusId || edge.target === focusId).map((edge) => edge.source === focusId ? edge.target : edge.source));
   const links = (graph?.edges || []).filter((edge) => byId.has(edge.source) && byId.has(edge.target)).sort((a,b) => b.count-a.count).slice(0,180);
   const related = selected ? (graph?.edges || []).filter((edge) => edge.source === selected.id || edge.target === selected.id).map((edge) => graph?.nodes.find((node) => node.id === (edge.source === selected.id ? edge.target : edge.source))).filter((node): node is GraphNode => !!node).sort((a,b) => b.count-a.count).slice(0,6) : [];
-  return <CosmicSubPage setPage={setPage} title="The astrology knowledge map" subtitle="A first, explorable map of concepts appearing together in the supplied astrology datasets.">
+  return <CosmicSubPage setPage={setPage} title="Minimal planetary scope" subtitle="A first, explorable map of concepts appearing together in the supplied astrology datasets.">
+    <GraphScopeTabs current="minimal" setPage={setPage}/>
     <section className="cosmic-graph-panel"><div className="cosmic-graph-heading"><div><Kicker>Dataset constellation</Kicker><h2>Follow a thread of meaning</h2><p>Each line represents concepts found together in source records. It does not imply a causal or predictive relationship.</p></div><div className="tag-wrap">{["All", "Zodiac", "Planet", "House", "Aspect", "Theme", "Event", "Phase"].map((item) => <Tag key={item} active={kind === item} onClick={() => setKind(item)}>{item}</Tag>)}</div></div>
     {error && <p role="status" className="cosmic-error">{error}</p>}{!graph && !error && <p>Gathering the constellation…</p>}
     {graph && <div className="cosmic-graph-layout"><div className="cosmic-graph-canvas" onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setPointer({ x: Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1)), y: Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1)) }); setCursorPosition({ x: event.clientX - rect.left, y: event.clientY - rect.top }); }} onPointerLeave={() => { setPointer({ x: 0, y: 0 }); setCursorPosition(null); setHoverId(""); }}><svg viewBox="0 0 720 520" role="img" aria-label="Interactive spherical astrology knowledge graph that gently turns with the pointer"><defs><radialGradient id="cosmic-sphere" cx="38%" cy="30%"><stop offset="0" stopColor="#303759"/><stop offset="1" stopColor="#11172b"/></radialGradient><filter id="cosmic-glow-gold" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="cosmic-glow-violet" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="cosmic-glow-green" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle cx="360" cy="255" r="210" fill="url(#cosmic-sphere)" stroke="#a697c7" strokeOpacity=".7" strokeWidth="1.5"/><ellipse cx="360" cy="255" rx="210" ry="68" fill="none" stroke="#c4b5e4" strokeOpacity=".24"/><ellipse cx="360" cy="255" rx="210" ry="134" fill="none" stroke="#c4b5e4" strokeOpacity=".2"/><ellipse cx="360" cy="255" rx="68" ry="210" fill="none" stroke="#c4b5e4" strokeOpacity=".2"/><ellipse cx="360" cy="255" rx="134" ry="210" fill="none" stroke="#c4b5e4" strokeOpacity=".17"/>{Array.from({ length: 64 }, (_, index) => <circle key={`star-${index}`} className="cosmic-graph-star" cx={12 + ((index * 137) % 696)} cy={10 + ((index * 83) % 500)} r={index % 9 === 0 ? 1.8 : .9} fill={index % 3 === 0 ? "#f4d36e" : index % 3 === 1 ? "#c4a8ff" : "#8fe4b2"} opacity={.28 + (index % 5) * .1} style={{ animationDelay: `${(index % 8) * -.43}s` }} />)}{links.map((edge,index) => { const a=byId.get(edge.source), b=byId.get(edge.target); if(!a||!b)return null; const focused=focusEdges.has(`${edge.source}|${edge.target}`); return <line key={`${edge.source}-${edge.target}-${index}`} className={`cosmic-graph-link ${focused ? "is-focused" : ""}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={focused ? "#f4d36e" : "#c5b1e3"} strokeOpacity={focusId ? (focused ? .92 : .045) : Math.min(.14+edge.count*.035,.48)} strokeWidth={focused ? 1.8 : .8}/>; })}{points.map(({node,x,y,depth,size},index) => { const palette=[{color:"#ff647c",filter:"cosmic-glow-gold"},{color:"#6de39b",filter:"cosmic-glow-green"},{color:"#ffad5c",filter:"cosmic-glow-gold"},{color:"#9b86ff",filter:"cosmic-glow-violet"},{color:"#54b8ff",filter:"cosmic-glow-violet"},{color:"#d77bff",filter:"cosmic-glow-violet"},{color:"#ff82c2",filter:"cosmic-glow-gold"},{color:"#d8c3ff",filter:"cosmic-glow-violet"},{color:"#c89569",filter:"cosmic-glow-gold"}]; const seed=[...node.id].reduce((sum,character)=>sum+character.charCodeAt(0),0); const glow=palette[seed%palette.length]; const focused=focusId===node.id; const neighbor=focusNodes.has(node.id); return <g key={node.id} className={`cosmic-graph-node ${focused ? "is-focused" : ""} ${neighbor ? "is-neighbor" : ""} ${focusId && !focused && !neighbor ? "is-dimmed" : ""}`} role="button" tabIndex={0} aria-label={`${node.label}, ${node.kind}, ${node.count} dataset mentions`} onPointerEnter={() => setHoverId(node.id)} onPointerLeave={() => setHoverId("")} onFocus={() => setHoverId(node.id)} onBlur={() => setHoverId("")} onClick={() => setSelectedId(node.id)} onKeyDown={(event) => { if(event.key === "Enter" || event.key === " "){ event.preventDefault(); setSelectedId(node.id); } }}><circle className="cosmic-graph-aura" cx={x} cy={y} r={size+8} fill={glow.color} opacity={Math.max(.32, .5+depth*.25)} filter={`url(#${glow.filter})`}/><circle className="cosmic-graph-core" cx={x} cy={y} r={size} fill={glow.color}/>{(size >= 6 || focused || neighbor || selectedId === node.id) && <text x={x} y={y-size-5} textAnchor="middle">{node.label.length > 18 ? `${node.label.slice(0,17)}…` : node.label}</text>}</g>; })}</svg>{cursorPosition && <span className="cosmic-luminous-pointer" aria-hidden="true" style={{ left: cursorPosition.x, top: cursorPosition.y }}/>}<small>Move your pointer to turn the star sphere · Select a glowing node to inspect its connections · {points.length} nodes shown</small></div><aside className="cosmic-graph-detail"><Kicker>{selected ? selected.kind : "About this map"}</Kicker><h3>{selected?.label || "A sphere of shared ideas"}</h3><p>{selected ? `Appears in ${selected.count.toLocaleString()} dataset records.` : `${graph.nodes.length.toLocaleString()} concepts and ${graph.edges.length.toLocaleString()} co-occurrence links were prepared from the supplied collections.`}</p>{selected && <><small>Connected concepts</small><ul>{related.map((node) => <li key={node.id}><button onClick={() => setSelectedId(node.id)}>{node.label}</button></li>)}</ul></>}<p className="cosmic-data-note">A visual index of text co-occurrence only; not a scientific model or a claim about heavenly influence.</p></aside></div>}
+    </section>
+  </CosmicSubPage>;
+}
+
+function GraphScopeTabs({ current, setPage }: { current: "minimal" | "maximal"; setPage: (p: Page) => void }) {
+  return <nav className="cosmic-graph-scope-nav" aria-label="Planetary knowledge graph scope">
+    <button type="button" aria-current={current === "minimal" ? "page" : undefined} onClick={() => setPage("astro-graph")}>Minimal planetary scope</button>
+    <button type="button" aria-current={current === "maximal" ? "page" : undefined} onClick={() => setPage("astro-graph-maximal")}>Maximal planetary scope</button>
+  </nav>;
+}
+
+function MaximalAstrologyGraph({ setPage }: { setPage: (p: Page) => void }) {
+  const graphUrl = `${import.meta.env.BASE_URL}data/cosmic/maximal-scope/index.html`;
+  return <CosmicSubPage setPage={setPage} title="Maximal planetary scope" subtitle="A wide, interactive planetary knowledge universe with linked traditions, concepts, and source records.">
+    <GraphScopeTabs current="maximal" setPage={setPage}/>
+    <section className="cosmic-graph-panel cosmic-maximal-frame-panel">
+      <iframe className="cosmic-maximal-frame" title="Maximal planetary scope knowledge graph" src={graphUrl} loading="lazy" allow="fullscreen" />
     </section>
   </CosmicSubPage>;
 }
@@ -3340,6 +3359,9 @@ export default function App() {
         break;
       case "astro-graph":
         content = <AstrologyGraph setPage={setPage} />;
+        break;
+      case "astro-graph-maximal":
+        content = <MaximalAstrologyGraph setPage={setPage} />;
         break;
       case "companion":
         content = <Companion setPage={setPage} profile={profile} />;
