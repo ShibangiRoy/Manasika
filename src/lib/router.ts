@@ -87,7 +87,8 @@ if (typeof window !== "undefined") window.addEventListener("popstate", () => pub
 /** Navigates to a page, adding a history entry (or replacing the current one). */
 export function navigate(page: Page, { replace = false } = {}) {
   const href = hrefFor(page);
-  if (window.location.pathname === href) return;
+  // Same section and no query (e.g. an open Discover article): nothing to do.
+  if (window.location.pathname === href && !window.location.search) return;
   window.history[replace ? "replaceState" : "pushState"]({ page }, "", href);
   publish(currentRoute());
 }
