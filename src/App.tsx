@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { AppShell } from "./components/AppShell";
+import { RouteAnnouncer, SkipLink, useRouteFocus } from "./components/RouteFocus";
 import { Settings } from "./components/Settings";
 import { defaultProfile } from "./data/profile";
 import { localDateKey, todayKey, useCurrentTime } from "./lib/dates";
+import { navigate, titleFor, useRoute } from "./lib/router";
 import { recordActivity, useSavedState } from "./lib/storage";
 import { Community } from "./pages/Community";
 import { Companion } from "./pages/Companion";
@@ -16,6 +18,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Discover } from "./pages/Discover";
 import { Growth } from "./pages/Growth";
 import { Landing } from "./pages/Landing";
+import { NotFound } from "./pages/NotFound";
 import { MoodJourney } from "./pages/MoodJourney";
 import { Onboarding } from "./pages/Onboarding";
 import { Peace } from "./pages/Peace";
@@ -27,7 +30,9 @@ import { warmCreativeApi } from "./services/creativeMediaApi";
 import { type ActivityItem, type CommunityPost, type MoodCheckIn, type Page, type UserProfile } from "./types";
 
 export default function App() {
-  const [page, setPageState] = useState<Page>("home");
+  const route = useRoute();
+  const page = route.page;
+  const announcement = useRouteFocus(page, titleFor(page));
   useEffect(() => { void warmCreativeApi(); }, []);
   const currentTime = useCurrentTime();
   const [profile, setProfile] = useSavedState<UserProfile>("manasika.profile.v1", defaultProfile);
@@ -52,9 +57,8 @@ export default function App() {
     logActivity("Saved a mood check-in", "Mood Journey");
   };
   const setPage = (p: Page) => {
-    setPageState(p);
     if (p !== page) logActivity("Opened a section", p);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigate(p);
   };
   const finishOnboarding = (nextProfile: UserProfile) => {
     setProfile(nextProfile);
@@ -117,13 +121,18 @@ export default function App() {
       case "community":
         content = <Community profile={profile} posts={posts} setPosts={setPosts} joinedGroups={joinedGroups} setJoinedGroups={setJoinedGroups} onActivity={(action) => logActivity(action, "Community")} />;
         break;
+      case "not-found":
+        content = <NotFound setPage={setPage} />;
+        break;
       default:
         content = null;
     }
-  if (page === "home") return <Landing setPage={setPage} />;
-  if (page === "onboarding") return <Onboarding finish={finishOnboarding} />;
+  if (page === "home") return <><SkipLink /><Landing setPage={setPage} /><RouteAnnouncer message={announcement} /></>;
+  if (page === "onboarding") return <><SkipLink /><Onboarding finish={finishOnboarding} /><RouteAnnouncer message={announcement} /></>;
   return (
     <>
+      <SkipLink />
+      <RouteAnnouncer message={announcement} />
       <AppShell page={page} setPage={setPage} openSettings={() => setSettings(true)} profile={profile}>
         {content}
       </AppShell>

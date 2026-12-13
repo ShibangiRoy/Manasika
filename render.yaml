@@ -11,6 +11,12 @@ services:
         - docs/**
         - README.md
     staticPublishPath: dist
+    # Every section has its own URL (/space, /cosmic/tarot, ...). Existing files are served
+    # first; any other path gets the app, which shows the right page or its own 404.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
     envVars:
       - key: VITE_CREATIVE_MEDIA_API_URL
         value: https://manasika-media-api.onrender.com
