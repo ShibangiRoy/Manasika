@@ -119,3 +119,19 @@ test("navigation moves focus to the new page heading", async ({ page, isMobile }
   await openSection(page, "Peace Corner", isMobile);
   await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("H1");
 });
+
+test("section changes animate, and stay still with reduced motion", async ({ page, isMobile }) => {
+  await enterApp(page);
+  // Count animations during a navigation (view transition or entrance animations).
+  const animationsDuring = async () => {
+    await openSection(page, "Discover", isMobile);
+    return page.evaluate(() => document.getAnimations().length);
+  };
+  expect(await animationsDuring()).toBeGreaterThan(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openSection(page, "Reflection", isMobile);
+  const moving = await page.evaluate(() => document.getAnimations()
+    .filter((animation) => animation.playState === "running" && (animation.effect?.getComputedTiming().duration ?? 0) > 50).length);
+  expect(moving).toBe(0);
+});
