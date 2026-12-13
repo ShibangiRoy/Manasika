@@ -1,19 +1,14 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { AppShell } from "./components/AppShell";
+import { PageSkeleton } from "./components/PageSkeleton";
 import { RouteAnnouncer, SkipLink, useRouteFocus } from "./components/RouteFocus";
 import { Settings } from "./components/Settings";
 import { defaultProfile } from "./data/profile";
 import { localDateKey, todayKey, useCurrentTime } from "./lib/dates";
+import { AstrologyGraph, Community, Companion, Cosmic, Creative, MaximalAstrologyGraph, TarotZone, ZodiacAtlas } from "./lib/lazyPages";
 import { navigate, titleFor, useRoute } from "./lib/router";
 import { recordActivity, useSavedState } from "./lib/storage";
-import { Community } from "./pages/Community";
-import { Companion } from "./pages/Companion";
 import { ContactPage } from "./pages/Contact";
-import { AstrologyGraph, MaximalAstrologyGraph } from "./pages/cosmic/AstrologyGraph";
-import { Cosmic } from "./pages/cosmic/Cosmic";
-import { TarotZone } from "./pages/cosmic/TarotZone";
-import { ZodiacAtlas } from "./pages/cosmic/ZodiacAtlas";
-import { Creative } from "./pages/creative/Creative";
 import { Dashboard } from "./pages/Dashboard";
 import { Discover } from "./pages/Discover";
 import { Growth } from "./pages/Growth";
@@ -134,7 +129,7 @@ export default function App() {
       <SkipLink />
       <RouteAnnouncer message={announcement} />
       <AppShell page={page} setPage={setPage} openSettings={() => setSettings(true)} profile={profile}>
-        {content}
+        <Suspense fallback={<PageSkeleton />}>{content}</Suspense>
       </AppShell>
       {settings && <Settings close={() => setSettings(false)} profile={profile} setProfile={setProfile} checkIns={checkIns} activity={activity} clearLocalData={() => { Object.keys(localStorage).filter((key) => key.startsWith("manasika.")).forEach((key) => localStorage.removeItem(key)); setCheckIns([]); setPosts([]); setJoinedGroups([]); setActivity([]); setProfile(defaultProfile); setMood(null); }} />}
     </>

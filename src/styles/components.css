@@ -291,3 +291,7 @@ h1[tabindex="-1"]:focus {
   color: var(--lavender-deep);
 }
 .error-state { border-style: solid; border-color: #f0d4d6; background: #fdf6f6; }
+
+/* Section loading skeleton */
+.page-skeleton { display: grid; gap: 18px; }
+.page-skeleton-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 12px; }

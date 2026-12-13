@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { navItems } from "../data/content";
+import { preloadPage } from "../lib/lazyPages";
 import { hrefFor } from "../lib/router";
 import { type Page, type UserProfile } from "../types";
 import { Icon } from "./Icon";
@@ -54,6 +55,8 @@ export function AppShell({
         href={hrefFor(item.id)}
         className={active ? "active" : ""}
         aria-current={active ? "page" : undefined}
+        onPointerEnter={() => preloadPage(item.id)}
+        onFocus={() => preloadPage(item.id)}
         onClick={(event) => {
           onNavigate?.();
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;

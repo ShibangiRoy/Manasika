@@ -41,11 +41,13 @@ export function warmCreativeApi() {
       for (const delay of delays) {
         if (delay) await new Promise((resolve) => window.setTimeout(resolve, delay));
         try {
-          const response = await fetch(`${apiBase}/healthz`, {
-            cache: "no-store",
-            signal: AbortSignal.timeout(12_000),
-          });
-          if (response.ok) return true;
+          // No abort signal: an aborted request logs a console error on every page. Instead
+          // we stop waiting after 12 s and let the request finish quietly in the background.
+          const ok = await Promise.race([
+            fetch(`${apiBase}/healthz`, { cache: "no-store" }).then((response) => response.ok).catch(() => false),
+            new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 12_000)),
+          ]);
+          if (ok) return true;
         } catch {
           // Render may still be waking or restarting. Continue with a bounded retry.
         }
