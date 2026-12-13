@@ -84,11 +84,10 @@ function publish(route: Route) {
 // One listener for browser Back/Forward, however many components use the route.
 if (typeof window !== "undefined") window.addEventListener("popstate", () => publish(currentRoute()));
 
-/** Navigates to a page, adding a history entry (or replacing the current one). */
-export function navigate(page: Page, { replace = false } = {}) {
-  const href = hrefFor(page);
-  // Same section and no query (e.g. an open Discover article): nothing to do.
-  if (window.location.pathname === href && !window.location.search) return;
+/** Navigates to a page (optionally with a query such as "?topic=sleep"), adding a history entry. */
+export function navigate(page: Page, { replace = false, search = "" } = {}) {
+  const href = `${hrefFor(page)}${search}`;
+  if (`${window.location.pathname}${window.location.search}` === href) return;
   window.history[replace ? "replaceState" : "pushState"]({ page }, "", href);
   publish(currentRoute());
 }

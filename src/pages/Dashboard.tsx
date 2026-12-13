@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Icon } from "../components/Icon";
 import { Button, Kicker, MoodPicker, PageHeader } from "../components/ui";
-import { zodiacInfo, type ZodiacSign } from "../data/zodiac";
+import { articles } from "../data/articles";
+import { zodiacFromBirthDate, zodiacInfo, type ZodiacSign, zodiacSigns } from "../data/zodiac";
+import { navigate } from "../lib/router";
+import { READING_PROGRESS_KEY, type ReadingProgress } from "./Discover";
 import { localDateKey, useCurrentTime } from "../lib/dates";
-import { useSavedState } from "../lib/storage";
+import { readSavedValue, useSavedState } from "../lib/storage";
 import { type MoodCheckIn, type Page, type ReflectionEntry, type UserProfile } from "../types";
 
 export function Dashboard({
@@ -21,10 +24,25 @@ export function Dashboard({
 }) {
   const now = useCurrentTime();
   const [reflections] = useSavedState<ReflectionEntry[]>("manasika.reflections.v1", []);
-  const [cosmicSign] = useSavedState<ZodiacSign>("manasika.cosmic.sign.v1", "Libra");
+  const [birthDate] = useSavedState("manasika.cosmic.birthdate.v1", "");
+  // Read-only: storing a default here would overwrite the sign Cosmic Corner relies on.
+  const storedSign = readSavedValue<string | null>("manasika.cosmic.sign.v1", null);
+  const chosenSign = zodiacSigns.includes(storedSign as ZodiacSign) ? (storedSign as ZodiacSign) : null;
+  const [progress] = useSavedState<ReadingProgress>(READING_PROGRESS_KEY, {});
   const [saved, setSaved] = useState(false);
   const lowMood = mood !== null && mood >= 3;
-  const kindChoice = profile.likes.includes("Art") ? "creative" : profile.likes.includes("Writing") ? "reflective" : "gentle";
+  // The sign comes from the birth date (or the sign chosen in the atlas); no made-up default.
+  const cosmicSign = zodiacFromBirthDate(birthDate) ?? chosenSign;
+  const showCosmic = !profile.dislikes.includes("Astrology");
+  const avoidBreathing = profile.dislikes.includes("Breathing exercises");
+  const kindChoice = profile.likes.includes("Art") ? "creative" : profile.likes.includes("Music") ? "music" : profile.likes.includes("Writing") ? "reflective" : profile.likes.includes("Nature") || profile.likes.includes("Movement") ? "outside" : "gentle";
+  const learning = nextArticle(progress, profile);
+  const firstStep = lowMood
+    ? { page: "peace" as Page, icon: "leaf" as const, minutes: 3, title: "Take one small pause", text: avoidBreathing ? "A short 5-4-3-2-1 grounding pause can make this moment feel more manageable." : "A short grounding pause can help make this moment feel more manageable.", action: "Begin" }
+    : kindChoice === "creative" ? { page: "creative" as Page, icon: "palette" as const, minutes: 5, title: "Make a tiny thing", text: "A low-pressure art prompt, just for you.", action: "Open Creative Space" }
+    : kindChoice === "music" ? { page: "creative" as Page, icon: "play" as const, minutes: 5, title: "Hum a little idea", text: "Write a few lines or record a melody for yourself.", action: "Open My Music" }
+    : kindChoice === "outside" ? { page: "peace" as Page, icon: "leaf" as const, minutes: 10, title: "Take a mindful walk", text: "Ten minutes outside, noticing what you can see and hear.", action: "Get a guide" }
+    : { page: "peace" as Page, icon: "leaf" as const, minutes: 3, title: avoidBreathing ? "A grounding pause" : "Let your shoulders drop", text: avoidBreathing ? "A quick 5-4-3-2-1 grounding exercise — no breathwork." : "A short grounding pause for the space between classes.", action: "Begin exercise" };
   return (
     <div className="page dashboard-page">
       <PageHeader
@@ -32,10 +50,10 @@ export function Dashboard({
         title={`Welcome${profile.name ? ` back, ${profile.name}` : " to your space"}.`}
         text={lowMood ? "Let’s make today a little gentler, one small step at a time." : mood !== null ? "You checked in today. Keep what feels good close, and take the next moment as it comes." : "How are you feeling today? There is no right answer."}
         action={
-          <button className="privacy-pill">
+          <span className="privacy-pill" title="Your check-ins and reflections are stored privately.">
             <Icon name="lock" />
             Your space is private
-          </button>
+          </span>
         }
       />
       <section className="mood-hero-card">
@@ -76,17 +94,17 @@ export function Dashboard({
             <button onClick={() => setPage("discover")}>See all</button>
           </div>
           <div className="recommend-grid">
-            <button className="recommend-card peach" onClick={() => setPage("peace")}>
+            <button className="recommend-card peach" onClick={() => setPage(firstStep.page)}>
               <span className="card-icon">
-                <Icon name="leaf" />
+                <Icon name={firstStep.icon} />
               </span>
               <span className="duration">
-                <Icon name="clock" /> 3 min
+                <Icon name="clock" /> {firstStep.minutes} min
               </span>
-              <h3>{lowMood ? "Take one small pause" : kindChoice === "creative" ? "Make a tiny thing" : "Let your shoulders drop"}</h3>
-              <p>{lowMood ? "A short grounding pause can help make this moment feel more manageable." : kindChoice === "creative" ? "A low-pressure creative prompt, just for you." : "A short grounding pause for the space between classes."}</p>
+              <h3>{firstStep.title}</h3>
+              <p>{firstStep.text}</p>
               <span className="card-link">
-                Begin exercise <Icon name="arrow" />
+                {firstStep.action} <Icon name="arrow" />
               </span>
             </button>
             <button className="recommend-card sage" onClick={() => setPage("reflection")}>
@@ -102,20 +120,20 @@ export function Dashboard({
                 Start writing <Icon name="arrow" />
               </span>
             </button>
-            <button className="recommend-card lavender" onClick={() => setPage("discover")}>
+            <button className="recommend-card lavender" onClick={() => navigate("discover", { search: `?topic=${learning.article.id}` })}>
               <span className="card-icon">
                 <Icon name="book" />
               </span>
               <span className="duration">
-                <Icon name="clock" /> 7 min
+                <Icon name="clock" /> {learning.article.minutes} min
               </span>
-              <h3>Continue learning</h3>
-              <p>Emotional Boundaries · 60% complete</p>
-              <span className="progress-line">
-                <i />
+              <h3>{learning.started ? "Continue learning" : "Something to explore"}</h3>
+              <p>{learning.article.title} · {learning.readCount} of {articles.length} read</p>
+              <span className="progress-line" aria-hidden="true">
+                <i style={{ width: `${Math.max(6, Math.round((learning.readCount / articles.length) * 100))}%` }} />
               </span>
               <span className="card-link">
-                Continue <Icon name="arrow" />
+                {learning.started ? "Continue reading" : "Start reading"} <Icon name="arrow" />
               </span>
             </button>
           </div>
@@ -143,16 +161,28 @@ export function Dashboard({
           </div>
         </section>
         <aside className="dash-side">
-          <button className="cosmic-widget" onClick={() => setPage("cosmic")}>
-            <span className="stars">✦ · ˚ ✧</span>
-            <small>TODAY’S COSMIC MESSAGE</small>
-            <div className="zodiac">{zodiacInfo[cosmicSign].symbol}</div>
-            <h3>{zodiacInfo[cosmicSign].messages[Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 86_400_000) % 3]}</h3>
-            <p>For {cosmicSign} · reflective and just for fun.</p>
-            <span>
-              Explore Cosmic Corner <Icon name="arrow" />
-            </span>
-          </button>
+          {showCosmic && (
+            <button className="cosmic-widget" onClick={() => setPage("cosmic")}>
+              <span className="stars">✦ · ˚ ✧</span>
+              <small>TODAY’S COSMIC MESSAGE</small>
+              {cosmicSign ? (
+                <>
+                  <div className="zodiac">{zodiacInfo[cosmicSign].symbol}</div>
+                  <h3>{zodiacInfo[cosmicSign].messages[Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 86_400_000) % 3]}</h3>
+                  <p>For {cosmicSign} · reflective and just for fun.</p>
+                </>
+              ) : (
+                <>
+                  <div className="zodiac">✧</div>
+                  <h3>Add your birth date to see a daily note for your sign.</h3>
+                  <p>Optional, and just for fun.</p>
+                </>
+              )}
+              <span>
+                {cosmicSign ? "Explore Cosmic Corner" : "Set up in Cosmic Corner"} <Icon name="arrow" />
+              </span>
+            </button>
+          )}
           <button className="ai-widget" onClick={() => setPage("companion")}>
             <span className="ai-orb">
               <Icon name="spark" />
@@ -185,4 +215,17 @@ export function Dashboard({
       </div>
     </div>
   );
+}
+
+/** The article to suggest: the most recently opened unread one, else one matching the user's goals. */
+function nextArticle(progress: ReadingProgress, profile: UserProfile) {
+  const readCount = articles.filter((article) => progress[article.id]?.readAt).length;
+  const started = articles
+    .filter((article) => progress[article.id] && !progress[article.id].readAt)
+    .sort((a, b) => (progress[b.id].openedAt ?? "").localeCompare(progress[a.id].openedAt ?? ""))[0];
+  if (started) return { article: started, started: true, readCount };
+  const goals = profile.supportGoals.join(" ").toLowerCase();
+  const unread = articles.filter((article) => !progress[article.id]?.readAt);
+  const relevant = unread.find((article) => article.tags.some((tag) => goals.includes(tag))) ?? unread[0] ?? articles[0];
+  return { article: relevant, started: false, readCount };
 }

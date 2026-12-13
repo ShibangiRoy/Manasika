@@ -63,6 +63,9 @@ export type MoodCheckIn = {
   note: string;
 };
 
+/** A check-in update: the mood, plus details only when they are being changed. */
+export type CheckInUpdate = { mood: number; tags?: string[]; note?: string };
+
 export type CommunityPost = {
   id: string;
   groupId: string;

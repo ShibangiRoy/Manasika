@@ -26,7 +26,8 @@ function matches(note: AtlasNote, index: AtlasIndex, filter: Filter, sign: strin
 }
 
 export function ZodiacAtlas({ setPage }: { setPage: (p: Page) => void }) {
-  const [sign, setSign] = useSavedState<ZodiacSign>("manasika.cosmic.sign.v1", "Libra");
+  const [storedSign, setSign] = useSavedState<ZodiacSign>("manasika.cosmic.sign.v1", "Libra");
+  const sign: ZodiacSign = zodiacSigns.includes(storedSign) ? storedSign : "Libra";
   const atlas = useResource(() => loadAtlasIndex(), { slowAfterMs: 2_500 });
   const [filter, setFilter] = useState<Filter>("All");
   const [query, setQuery] = useState("");

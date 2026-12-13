@@ -9,7 +9,8 @@ import { type Page } from "../../types";
 
 export function Cosmic({ setPage }: { setPage: (p: Page) => void }) {
   const now = useCurrentTime();
-  const [sign, setSign] = useSavedState<ZodiacSign>("manasika.cosmic.sign.v1", "Libra");
+  const [storedSign, setSign] = useSavedState<ZodiacSign>("manasika.cosmic.sign.v1", "Libra");
+  const sign: ZodiacSign = zodiacSigns.includes(storedSign) ? storedSign : "Libra";
   const [birthDate, setBirthDate] = useSavedState("manasika.cosmic.birthdate.v1", "");
   const [savedAffirmations, setSavedAffirmations] = useSavedState<string[]>("manasika.cosmic.affirmations.v1", []);
   const [otherSign, setOtherSign] = useState<ZodiacSign>("Aries");
