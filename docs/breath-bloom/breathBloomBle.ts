@@ -1,4 +1,4 @@
-// Copy to shivUIdes/manasika-ui/src/breathBloomBle.ts when adding the BLE panel.
+// Copy to src/breathBloomBle.ts when adding the BLE panel.
 // Web Bluetooth is intentionally requested only from a user click.
 const SERVICE_UUID = "7a4e0001-7c7f-4f2e-9d8d-8e1e2c4b0100";
 const STATE_UUID = "7a4e0002-7c7f-4f2e-9d8d-8e1e2c4b0100";

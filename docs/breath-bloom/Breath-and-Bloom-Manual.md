@@ -117,7 +117,7 @@ The current app is a React + TypeScript/Vite site. Its `MoodJourney` check-ins a
 
 ### Add the helper module
 
-Copy [breathBloomBle.ts](breathBloomBle.ts) to `shivUIdes/manasika-ui/src/breathBloomBle.ts`. It requests the device, subscribes to state notifications, exposes a command method, and returns a disconnect function. It sends only the five allowlisted command strings.
+Copy [breathBloomBle.ts](breathBloomBle.ts) to `src/breathBloomBle.ts`. It requests the device, subscribes to state notifications, exposes a command method, and returns a disconnect function. It sends only the five allowlisted command strings.
 
 ### Add a small device card to Peace Corner
 

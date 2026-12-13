@@ -7,7 +7,6 @@ This folder provides a real supervised fine-tuning path for an open-weight model
 Use Python 3.11–3.14. The runtime does not need to use the same Python environment as the Vite app.
 
 ```powershell
-cd "shivUIdes/manasika-ui"
 py -3.12 -m venv .venv-model
 .\.venv-model\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -20,7 +19,7 @@ Install the PyTorch build that matches the local CUDA driver if the machine has 
 
 ```powershell
 # Re-import the supplied CSV files when the source folder is available:
-python training/import_companion_training_dataset.py --source-dir "../../../AI_companion_training_mndataset"
+python training/import_companion_training_dataset.py --source-dir "../AI_companion_training_mndataset"
 
 # Prepare the combined private training file and optionally fine-tune:
 python training/prepare_companion_data.py

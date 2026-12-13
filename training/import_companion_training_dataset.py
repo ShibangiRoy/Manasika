@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 APP_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SOURCE_DIR = APP_ROOT.parents[2] / "AI_companion_training_mndataset"
+DEFAULT_SOURCE_DIR = APP_ROOT.parent / "AI_companion_training_mndataset"
 DEFAULT_OUTPUT = APP_ROOT / "training" / "datasets" / "ai_companion_training_mndataset.json"
 INSTRUCTION_ENDINGS = (
     "Please respond with warmth, respect my pace, and offer one manageable next step.",

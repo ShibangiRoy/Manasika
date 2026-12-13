@@ -12,7 +12,7 @@ from typing import Any
 
 
 APP_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SOURCE = APP_ROOT.parents[2] / "zodiac_db"
+DEFAULT_SOURCE = APP_ROOT.parent / "zodiac_db"
 OUTPUT_ROOT = APP_ROOT / "public" / "data" / "cosmic"
 ZODIAC_SIGNS = [
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",

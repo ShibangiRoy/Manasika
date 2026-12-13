@@ -162,3 +162,14 @@ public/**/*.jpeg             -filter -diff -merge -text
 public/**/*.gif              -filter -diff -merge -text
 public/**/*.webp             -filter -diff -merge -text
 public/**/*.ico              -filter -diff -merge -text
+
+# ---------------------------------------------------------------------------
+# Repository folders outside the app keep their files as regular Git objects
+# (they were committed without LFS). Without these rules the LFS patterns above
+# would apply to them and show up as modified files for anyone with git-lfs.
+# ---------------------------------------------------------------------------
+archive/**                   -filter -diff -merge -text
+datasets/**                  -filter -diff -merge -text
+docs/**/*.png                -filter -diff -merge -text
+docs/**/*.pdf                -filter -diff -merge -text
+docs/**/*.mp4                -filter -diff -merge -text

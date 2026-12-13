@@ -3,13 +3,18 @@ services:
     runtime: static
     name: manasika-wellness
     branch: main
-    rootDir: "shivUIdes/manasika-ui"
     buildCommand: npm ci && npm run build
+    buildFilter:
+      ignoredPaths:
+        - archive/**
+        - datasets/**
+        - docs/**
+        - "*.md"
     staticPublishPath: dist
     envVars:
       - key: VITE_CREATIVE_MEDIA_API_URL
         value: https://manasika-media-api.onrender.com
-    # Keep in sync with securityHeaders in shivUIdes/manasika-ui/server/routes.mjs.
+    # Keep in sync with securityHeaders in server/routes.mjs.
     # If you rename the API service, update its URL in the Content-Security-Policy too.
     headers:
       - path: /*
@@ -35,7 +40,12 @@ services:
     runtime: docker
     name: manasika-media-api
     branch: main
-    rootDir: "shivUIdes/manasika-ui"
+    buildFilter:
+      ignoredPaths:
+        - archive/**
+        - datasets/**
+        - docs/**
+        - "*.md"
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: free

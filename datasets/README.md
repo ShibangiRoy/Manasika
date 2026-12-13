@@ -11,4 +11,4 @@ Prompt/completion datasets that were supplied for Manasika but are **not wired i
 | `source/lunar_solar_self_reflection.zip` | 1 JSON file (31 MB unzipped) | same |
 | `source/tarot_reading_interpretations.zip` | 1 JSON file (27 MB unzipped) | same |
 
-Datasets the app **does** use live inside the app, under `shivUIdes/manasika-ui/public/data/` (served to the browser) and `shivUIdes/manasika-ui/training/datasets/` (synced into SQLite by the API). To wire one of these in, copy it there and add a loader in `src/services/` or a sync step in `server/datasetSync.mjs`.
+Datasets the app **does** use live inside the app, under `public/data/` (served to the browser) and `training/datasets/` (synced into SQLite by the API). To wire one of these in, copy it there and add a loader in `src/services/` or a sync step in `server/datasetSync.mjs`.

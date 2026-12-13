@@ -11,10 +11,10 @@ Expected source files next to the checkout:
 - `lunar_solar_self_reflection.zip` (contains `lunar_solar_self_reflection.json`)
 - `tarot_reading_interpretations.zip` (contains `tarot_reading_interpretations.json`)
 
-From `shivUIdes/manasika-ui`, rebuild the static bundle with:
+From the repository root, rebuild the static bundle with:
 
 ```powershell
-python scripts/build_cosmic_reference.py --source-dir "../../../zodiac_db"
+python scripts/build_cosmic_reference.py --source-dir "../zodiac_db"
 npm run build
 ```
 

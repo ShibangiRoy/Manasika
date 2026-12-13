@@ -54,30 +54,34 @@ manasika-wellness        ├─ Cloudflare Workers AI → images (My Art)
 
 ```
 .
+├── src/
+│   ├── App.tsx                 App root: top-level state and page switch
+│   ├── pages/                  One component per section (creative/, cosmic/ sub-folders)
+│   ├── components/             Shared UI (Button, Icon, AppShell, Settings, ...)
+│   ├── data/                   Static content (navigation, moods, zodiac tables)
+│   ├── lib/                    Hooks and date helpers
+│   ├── services/               Dataset loaders and the API client
+│   └── types.ts
+├── shared/                     Code used by both browser and API: Companion safety rules,
+│                               Creative dataset mapping
+├── server.mjs                  API entry point
+├── server/                     API modules: config, database, datasetSync, companion,
+│                               guardrails, rateLimit, creative, housekeeping, http, routes
+├── public/data/                Datasets served to the browser (and read by the API)
+├── literature-data/            Public-domain literature for the Companion
+├── training/                   Optional LoRA pipeline + Companion training dataset
+├── scripts/                    Deployment check, data prebuild, dataset build scripts
+├── tests/                      Safety, guardrail, API and UI (Playwright) tests
+├── Dockerfile                  Image for the API (also serves the built UI)
 ├── render.yaml                 Render Blueprint: static site + API service
-├── .github/workflows/          CI: typecheck, server syntax check, production build
-├── shivUIdes/manasika-ui/      ← the application (all commands run from here)
-│   ├── src/
-│   │   ├── App.tsx             App root: top-level state and page switch
-│   │   ├── pages/              One component per section (creative/, cosmic/ sub-folders)
-│   │   ├── components/         Shared UI (Button, Icon, AppShell, Settings, ...)
-│   │   ├── data/               Static content (navigation, moods, zodiac tables)
-│   │   ├── lib/                Hooks and date helpers
-│   │   ├── services/           Dataset loaders and the API client
-│   │   └── types.ts
-│   ├── server.mjs              API entry point
-│   ├── server/                 API modules: config, database, datasetSync, companion,
-│   │                           creative, http, queries, routes
-│   ├── public/data/            Datasets served to the browser (and read by the API)
-│   ├── literature-data/        Public-domain literature for the Companion
-│   ├── training/               Optional LoRA pipeline + Companion training dataset
-│   ├── scripts/                Deployment check, server check, dataset build scripts
-│   ├── Dockerfile              Image for the API (also serves the built UI)
-│   └── .env.example            Every supported environment variable
-├── docs/                       Breath & Bloom hardware manual, demo recording, prototypes
+├── .env.example                Every supported environment variable
+├── .github/workflows/          CI: lint, typecheck, build, tests, UI tests
+├── docs/                       Hardware manual, Cosmic data notes, demo recording, prototypes
 ├── datasets/                   Supplied datasets not yet wired into the app
 └── archive/                    Historical project snapshots (not used by the build)
 ```
+
+All commands below run from the repository root.
 
 ## Run locally
 
@@ -86,7 +90,6 @@ manasika-wellness        ├─ Cloudflare Workers AI → images (My Art)
 ### Frontend only
 
 ```bash
-cd shivUIdes/manasika-ui
 npm ci
 npm run dev -- --host 0.0.0.0 --port 4173
 ```
@@ -98,7 +101,6 @@ Open <http://localhost:4173>. Without an API the app still works; Creative Space
 Terminal 1, the API on port 4174:
 
 ```bash
-cd shivUIdes/manasika-ui
 cp .env.example .env        # PowerShell: Copy-Item .env.example .env
 # Optional: fill in CLOUDFLARE_* and GROQ_API_KEY to turn on generation
 npm run server
@@ -107,7 +109,6 @@ npm run server
 Terminal 2, the UI on port 4173 (Vite proxies `/api` and `/healthz` to the API):
 
 ```bash
-cd shivUIdes/manasika-ui
 npm run dev -- --host 0.0.0.0 --port 4173
 ```
 
@@ -138,7 +139,7 @@ npm start                    # serves dist/ and the API on http://127.0.0.1:4174
 
 ## Configuration
 
-All API settings are environment variables. Locally they are read from `shivUIdes/manasika-ui/.env`; on Render, set them on the service. `.env.example` lists all of them.
+All API settings are environment variables. Locally they are read from `.env` in the repository root; on Render, set them on the service. `.env.example` lists all of them.
 
 ### Frontend (build time)
 
@@ -186,8 +187,8 @@ Provider references: [Cloudflare Workers AI REST API](https://developers.cloudfl
 
 | Service | Type | Root | Build / run |
 | --- | --- | --- | --- |
-| `manasika-wellness` | Static site | `shivUIdes/manasika-ui` | `npm ci && npm run build` → publishes `dist/` |
-| `manasika-media-api` | Docker web service (free plan) | `shivUIdes/manasika-ui` | `Dockerfile`, health check `/healthz` |
+| `manasika-wellness` | Static site | repository root | `npm ci && npm run build` → publishes `dist/` |
+| `manasika-media-api` | Docker web service (free plan) | repository root | `Dockerfile`, health check `/healthz` |
 
 ### First-time setup
 
@@ -233,7 +234,6 @@ Provider references: [Cloudflare Workers AI REST API](https://developers.cloudfl
 The `Dockerfile` builds the frontend and runs the API, which also serves the built UI. One container is a complete deployment.
 
 ```bash
-cd shivUIdes/manasika-ui
 docker build -t manasika .
 docker run -d --name manasika -p 4174:4174 \
   -e MEDIA_SESSION_SECRET="$(openssl rand -base64 48)" \
@@ -259,7 +259,7 @@ The frontend is a plain static build and runs on Netlify, Vercel, Cloudflare Pag
 
 | Setting | Value |
 | --- | --- |
-| Base / root directory | `shivUIdes/manasika-ui` |
+| Base / root directory | repository root (leave empty) |
 | Build command | `npm ci && npm run build` |
 | Output directory | `dist` |
 | Node version | `22.14.0` or newer |
@@ -281,8 +281,6 @@ Then add the static site's origin to `CREATIVE_MEDIA_ALLOWED_ORIGINS` on the API
 Suggested flow: work on a branch, open a PR, wait for CI to pass, then merge to `main`. Render deploys `main` automatically.
 
 ## Verify a deployment
-
-From `shivUIdes/manasika-ui`:
 
 ```bash
 npm run verify:deployment
@@ -351,11 +349,11 @@ Manasika is used by students who may be struggling, so every AI reply passes thr
 - **Cosmic Corner** is for entertainment and reflection only, not prediction or advice. The Vedic Jupiter reference material in `public/data/datasets/cosmic_corner/` is unreviewed source material and is not connected to the UI.
 - **Date and time** come from the visitor's device clock and timezone. Location is not requested.
 
-More detail on each dataset is in the READMEs inside `shivUIdes/manasika-ui/public/data/datasets/`, `literature-data/` and `training/`.
+More detail on each dataset is in the READMEs inside `public/data/datasets/`, `literature-data/` and `training/`.
 
 ## Optional extras
 
-- **LoRA companion model:** `shivUIdes/manasika-ui/training/` contains a pipeline to fine-tune SmolLM2-135M and serve it locally. A 19.6 MB pilot adapter is included. It is not production-ready. See [`training/README.md`](shivUIdes/manasika-ui/training/README.md) and connect it with `COMPANION_MODEL_API_URL`.
-- **Private psychology textbook index:** a copyrighted textbook can be indexed for local, private use only. It is never shipped. See [`literature-data/README.md`](shivUIdes/manasika-ui/literature-data/README.md) and `scripts/import-private-psychology-pdf.py`.
+- **LoRA companion model:** `training/` contains a pipeline to fine-tune SmolLM2-135M and serve it locally. A 19.6 MB pilot adapter is included. It is not production-ready. See [`training/README.md`](training/README.md) and connect it with `COMPANION_MODEL_API_URL`.
+- **Private psychology textbook index:** a copyrighted textbook can be indexed for local, private use only. It is never shipped. See [`literature-data/README.md`](literature-data/README.md) and `scripts/import-private-psychology-pdf.py`.
 - **Breath & Bloom hardware:** ESP32-C6 firmware, breadboard plan, BLE helper and manual for a grounding device are in [`docs/breath-bloom/`](docs/breath-bloom/Breath-and-Bloom-Manual.md). The web app does not include the BLE connection yet.
-- **Figma Make:** `.figma/`, `AGENTS.md`, `CLAUDE.md` and `pnpm-lock.yaml` in the app folder let the project be re-imported into Figma Make. Keep them, even though npm and `package-lock.json` are the canonical toolchain for builds and deploys.
+- **Figma Make:** `.figma/`, `AGENTS.md`, `CLAUDE.md` and `pnpm-lock.yaml` let the project be re-imported into Figma Make. Keep them, even though npm and `package-lock.json` are the canonical toolchain for builds and deploys.
