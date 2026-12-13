@@ -14,7 +14,6 @@ playwright-report
 # Not needed to build or run the app — keeps the build context small
 .git
 .github
-.figma
 archive
 datasets
 docs
@@ -23,3 +22,5 @@ training/weights
 training/data
 training/output
 npm-debug.log*
+
+# Note: .figma/ must stay in the context — vite.config.ts imports .figma/make/site.json.

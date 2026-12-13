@@ -21,6 +21,8 @@ jobs:
       - run: npm run build
       # Safety rules, guardrails (incl. a fake LLM returning hallucinations) and API integration.
       - run: npm test
+      # Builds the same image Render deploys, so a broken Dockerfile or .dockerignore fails here first.
+      - run: docker build -t manasika-api .
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
       - if: failure()
