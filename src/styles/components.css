@@ -1,0 +1,132 @@
+/* Shared components: icons, buttons, tags, kicker, logo. */
+.icon {
+  flex: 0 0 auto;
+}
+.btn {
+  border: 0;
+  border-radius: 999px;
+  min-height: 46px;
+  padding: 0 21px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    background 0.2s;
+  text-decoration: none;
+}
+.btn:hover {
+  transform: translateY(-2px);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-primary {
+  background: var(--ink);
+  color: white;
+  box-shadow: 0 9px 24px rgba(51, 49, 59, 0.16);
+}
+.btn-primary:hover {
+  background: #484451;
+}
+.btn-secondary {
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.btn-ghost {
+  background: transparent;
+}
+.btn-cosmic {
+  background: var(--gold);
+  color: #302844;
+}
+.icon-btn {
+  border: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--warm);
+  cursor: pointer;
+}
+.tag {
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tag:hover,
+.tag-active {
+  color: var(--ink);
+  border-color: var(--lavender);
+  background: var(--lavender-pale);
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--lavender-deep);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.kicker span {
+  width: 23px;
+  height: 1px;
+  background: currentColor;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+.logo-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--white);
+  box-shadow: 0 3px 12px rgba(51, 49, 59, 0.1);
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.logo-mark img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.logo b {
+  display: block;
+  font-family: "DM Serif Display", serif;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+.logo small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 8px;
+  letter-spacing: 0.09em;
+  margin-top: 1px;
+}

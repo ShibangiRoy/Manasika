@@ -1,0 +1,136 @@
+/* Scenarios. */
+.scenario-page {
+  max-width: 1050px;
+}
+.scenario-progress {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 13px;
+  font-size: 9px;
+  color: var(--ink-soft);
+}
+.scenario-progress > div {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+}
+.scenario-progress i {
+  height: 3px;
+  background: var(--line);
+  border-radius: 2px;
+  flex: 1;
+}
+.scenario-progress i.active {
+  background: var(--lavender-deep);
+}
+.scenario-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.scenario-context {
+  background: linear-gradient(135deg, var(--lavender-pale), var(--rose-pale));
+  padding: 35px;
+}
+.scenario-context > span {
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  color: var(--lavender-deep);
+}
+.scenario-context h2 {
+  font-size: 32px;
+  max-width: 700px;
+  margin: 12px 0;
+}
+.scenario-context p {
+  max-width: 760px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.scenario-question {
+  padding: 28px 35px;
+}
+.scenario-question > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.scenario-question button {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.scenario-question button.selected {
+  border-color: var(--lavender);
+  background: var(--lavender-pale);
+}
+.scenario-question button > span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--warm);
+  font-size: 9px;
+  flex: 0 0 auto;
+}
+.scenario-question button p {
+  font-size: 10px;
+  line-height: 1.5;
+}
+.scenario-question button > .icon {
+  margin-left: auto;
+  color: var(--sage-deep);
+}
+.scenario-feedback {
+  margin: 0 35px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--sage-pale);
+}
+.scenario-feedback > div:first-child {
+  display: flex;
+  gap: 12px;
+}
+.scenario-feedback small {
+  font-size: 8px;
+  color: var(--sage-deep);
+}
+.scenario-feedback h3 {
+  font-family: "DM Serif Display", serif;
+  font-size: 20px;
+  font-weight: 400;
+}
+.scenario-feedback > p {
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+.concept-row {
+  display: flex;
+  gap: 6px;
+}
+.feedback-prompt {
+  display: flex !important;
+  gap: 9px;
+  border-top: 1px solid rgba(95, 119, 95, 0.18);
+  padding-top: 12px;
+  margin-top: 12px;
+  font-size: 9px;
+}
+.scenario-footer {
+  padding: 20px 35px;
+  display: flex;
+  justify-content: space-between;
+}

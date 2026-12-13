@@ -1,0 +1,209 @@
+/* AI Companion chat. */
+.chat-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  min-height: 600px;
+  overflow: hidden;
+}
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 25px;
+  border-right: 1px solid var(--line);
+}
+.chat-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.message {
+  display: flex;
+  gap: 10px;
+  max-width: 75%;
+  align-items: flex-start;
+}
+.message > span {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: var(--lavender-pale);
+  color: var(--lavender-deep);
+  font-family: "DM Serif Display", serif;
+}
+.message p {
+  padding: 13px 15px;
+  border-radius: 4px 16px 16px 16px;
+  background: var(--warm);
+  font-size: 11px;
+  line-height: 1.65;
+}
+.message-content {
+  min-width: 0;
+  padding: 13px 16px;
+  border-radius: 4px 16px 16px 16px;
+  background: var(--warm);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.message-content p + p,
+.message-content p + ul,
+.message-content p + ol,
+.message-content ul + p,
+.message-content ol + p,
+.message-content h4 + p,
+.message-content h4 + ul,
+.message-content h4 + ol {
+  margin-top: 9px;
+}
+.message-content h4 {
+  margin: 2px 0 5px;
+  color: var(--cosmic);
+  font-family: "DM Serif Display", serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.message-content ul,
+.message-content ol {
+  display: grid;
+  gap: 5px;
+  padding-left: 20px;
+}
+.message-content li {
+  padding-left: 2px;
+}
+.message-content li::marker {
+  color: var(--sage-deep);
+  font-weight: 700;
+}
+.message-content strong {
+  color: var(--cosmic);
+  font-weight: 800;
+}
+.message-content mark {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #e8dfc6;
+  color: var(--ink);
+}
+.message-content em {
+  color: var(--sage-deep);
+}
+.message-content code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(48, 40, 68, 0.08);
+  font-family: ui-monospace, monospace;
+  font-size: 0.92em;
+}
+.message.user {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+.message.user > span {
+  background: var(--rose-pale);
+}
+.message.user p {
+  background: var(--lavender-pale);
+  border-radius: 16px 4px 16px 16px;
+}
+.quick-prompts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 20px 0 10px;
+}
+.quick-prompts button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  padding: 8px 11px;
+  font-size: 8px;
+  cursor: pointer;
+}
+.chat-input {
+  display: flex;
+  align-items: end;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 8px;
+}
+.chat-input textarea {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  resize: none;
+  min-height: 50px;
+  padding: 7px;
+  font-size: 11px;
+}
+.chat-input button {
+  width: 39px;
+  height: 39px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: white;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.chat-disclaimer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 7px;
+  margin-top: 8px;
+}
+.chat-side {
+  padding: 22px;
+  background: var(--cream);
+}
+.ai-status {
+  text-align: center;
+  padding: 10px 0 25px;
+  border-bottom: 1px solid var(--line);
+}
+.ai-status .ai-orb {
+  margin: auto;
+}
+.ai-status h3 {
+  font-family: "DM Serif Display", serif;
+  font-size: 19px;
+  font-weight: 400;
+  margin: 8px 0 3px;
+}
+.ai-status p {
+  font-size: 8px;
+  color: var(--ink-soft);
+}
+.chat-side > h3 {
+  font-size: 10px;
+  margin: 20px 0 7px;
+}
+.chat-side > button {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  padding: 11px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 9px;
+  cursor: pointer;
+}
+.chat-side > button .icon:last-child {
+  margin-left: auto;
+}

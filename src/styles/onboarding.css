@@ -1,0 +1,189 @@
+/* Onboarding and preferences. */
+.onboarding {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 36% 64%;
+  background: white;
+}
+.onboard-aside {
+  background:
+    radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.6), transparent 30%),
+    linear-gradient(150deg, var(--lavender-pale), var(--sage-pale));
+  padding: 45px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.onboard-aside blockquote {
+  font-family: "DM Serif Display", serif;
+  font-size: 34px;
+  line-height: 1.3;
+  margin: 0;
+  max-width: 410px;
+}
+.quote-mark {
+  font-family: "DM Serif Display", serif;
+  font-size: 90px;
+  line-height: 0.6;
+  color: var(--lavender);
+}
+.onboard-aside > small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+}
+.onboard-main {
+  max-width: 780px;
+  width: 100%;
+  padding: 45px 8vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.onboard-progress {
+  position: absolute;
+  top: 42px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+.onboard-progress > div {
+  display: flex;
+  gap: 5px;
+}
+.onboard-progress i {
+  display: block;
+  width: 28px;
+  height: 3px;
+  background: var(--line);
+  border-radius: 3px;
+}
+.onboard-progress i.done {
+  background: var(--lavender-deep);
+}
+.onboard-step {
+  min-height: 500px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.onboard-symbol {
+  width: 72px;
+  height: 72px;
+  border-radius: 24px 24px 24px 8px;
+  background: var(--lavender-pale);
+  color: var(--lavender-deep);
+  display: grid;
+  place-items: center;
+  margin-bottom: 30px;
+}
+.onboard-symbol.success {
+  border-radius: 50%;
+  background: var(--sage-pale);
+  color: var(--sage-deep);
+}
+.onboard-step h1 {
+  font-size: clamp(43px, 5vw, 62px);
+  margin: 12px 0 18px;
+}
+.onboard-step > p {
+  color: var(--ink-soft);
+  line-height: 1.75;
+  max-width: 590px;
+  margin-bottom: 30px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+}
+.field > span {
+  font-size: 11px;
+  font-weight: 700;
+}
+.field small {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.field input,
+.field select {
+  border: 1px solid var(--line);
+  background: var(--cream);
+  border-radius: 13px;
+  min-height: 50px;
+  padding: 0 15px;
+  color: var(--ink);
+}
+.field.compact {
+  margin-top: 22px;
+}
+.choice-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 610px;
+}
+.choice-grid .tag {
+  min-height: 47px;
+  padding: 0 19px;
+}
+.preference-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.preference-list label {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.preference-list label > input {
+  accent-color: var(--lavender-deep);
+}
+.choice-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--lavender-pale);
+  display: grid;
+  place-items: center;
+  color: var(--lavender-deep);
+}
+.preference-list b,
+.preference-list small {
+  display: block;
+}
+.preference-list b {
+  font-size: 11px;
+}
+.preference-list small {
+  font-size: 8px;
+  color: var(--ink-soft);
+  margin-top: 3px;
+}
+.onboard-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.onboard-actions > div {
+  display: flex;
+  gap: 5px;
+}
+.text-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}

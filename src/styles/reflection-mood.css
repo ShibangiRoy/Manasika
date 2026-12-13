@@ -1,0 +1,478 @@
+/* Reflection journal and Mood Journey. */
+.reflection-callout {
+  background: var(--lavender-pale);
+  border-radius: var(--radius-md);
+  padding: 25px;
+  display: flex;
+  gap: 18px;
+  margin-top: 35px;
+}
+.reflection-callout small {
+  font-size: 8px;
+  color: var(--lavender-deep);
+}
+.reflection-callout h3 {
+  font-family: "DM Serif Display", serif;
+  font-size: 23px;
+  font-weight: 400;
+  margin: 6px 0 16px;
+}
+.reflection-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 20px;
+}
+.journal-card,
+.mini-calendar,
+.previous-entries,
+.month-card,
+.pattern-card,
+.planner,
+.challenge-panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.prompt-strip {
+  padding: 21px;
+  background: var(--lavender-pale);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.prompt-strip > span {
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: white;
+  color: var(--lavender-deep);
+}
+.prompt-strip small {
+  font-size: 8px;
+  color: var(--lavender-deep);
+  letter-spacing: 0.1em;
+}
+.prompt-strip h2 {
+  font-size: 18px;
+  margin-top: 4px;
+}
+.prompt-strip button {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  font-size: 9px;
+  color: var(--lavender-deep);
+  cursor: pointer;
+}
+.journal-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 410px;
+  padding: 27px;
+}
+.journal-editor > span {
+  font-size: 9px;
+  color: var(--ink-soft);
+}
+.journal-editor input {
+  border: 0;
+  outline: 0;
+  font-family: "DM Serif Display", serif;
+  font-size: 27px;
+  margin: 20px 0 12px;
+}
+.journal-editor textarea {
+  border: 0;
+  outline: 0;
+  resize: none;
+  flex: 1;
+  line-height: 1.9;
+  font-size: 13px;
+  color: var(--ink);
+}
+.journal-editor textarea::placeholder,
+.journal-editor input::placeholder {
+  color: #aaa5ad;
+}
+.journal-footer {
+  border-top: 1px solid var(--line);
+  padding: 17px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+}
+.journal-footer > div:first-child > span {
+  font-size: 9px;
+  color: var(--ink-soft);
+  display: block;
+  margin-bottom: 8px;
+}
+.journal-footer .mood-picker {
+  display: flex;
+}
+.journal-footer .mood-picker button {
+  min-height: 38px;
+  width: 42px;
+  border-radius: 11px;
+}
+.journal-footer .mood-picker button span {
+  font-size: 19px;
+}
+.journal-footer .mood-picker b {
+  display: none;
+}
+.journal-footer > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.saved {
+  color: var(--sage-deep);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+}
+.entry-side {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.mini-calendar {
+  padding: 18px;
+}
+.mini-calendar > div:first-child,
+.previous-entries > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mini-calendar h3,
+.previous-entries h3 {
+  font-family: "DM Serif Display", serif;
+  font-size: 18px;
+  font-weight: 400;
+}
+.mini-calendar button {
+  border: 0;
+  background: none;
+  font-size: 8px;
+  color: var(--lavender-deep);
+}
+.calendar-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-top: 14px;
+}
+.calendar-mini-grid b {
+  font-size: 7px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+.calendar-mini-grid span {
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  font-size: 8px;
+  display: grid;
+  place-items: center;
+}
+.calendar-mini-grid span[class] {
+  background: var(--lavender-pale);
+}
+.calendar-mini-grid .dot-tone-0 {
+  background: #f3e4c8;
+}
+.calendar-mini-grid .dot-tone-1 {
+  background: var(--sage-pale);
+}
+.calendar-mini-grid .dot-tone-3,
+.calendar-mini-grid .dot-tone-4 {
+  background: var(--rose-pale);
+}
+.previous-entries {
+  padding: 18px;
+}
+.previous-entries > div:first-child > span {
+  font-size: 8px;
+  color: var(--ink-soft);
+}
+.previous-entries article {
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+}
+.previous-entries article small {
+  color: var(--ink-soft);
+  font-size: 8px;
+}
+.previous-entries article h4 {
+  font-family: "DM Serif Display", serif;
+  margin: 4px 0;
+}
+.previous-entries article p {
+  color: var(--ink-soft);
+  font-size: 9px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.previous-entries article div {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+.previous-entries article button {
+  border: 0;
+  background: none;
+  font-size: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: var(--ink-soft);
+}
+.checkin-card {
+  max-width: 950px;
+  margin: 0 auto 24px;
+  background: linear-gradient(135deg, #f0eaf7, #fff 60%, #eef3eb);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 29px;
+}
+.checkin-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 23px;
+}
+.checkin-head .card-icon {
+  margin: 0;
+}
+.checkin-head small {
+  font-size: 8px;
+  color: var(--lavender-deep);
+}
+.checkin-head h2 {
+  font-size: 27px;
+}
+.checkin-head p {
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+.tag-question {
+  border-top: 1px solid var(--line);
+  margin-top: 25px;
+  padding-top: 22px;
+}
+.tag-question h3 {
+  font-family: "DM Serif Display", serif;
+  font-size: 20px;
+  font-weight: 400;
+}
+.tag-question > p {
+  color: var(--ink-soft);
+  font-size: 9px;
+  margin: 4px 0 12px;
+}
+.tag-question > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tag-question > label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 15px;
+}
+.tag-question > label span {
+  font-size: 10px;
+  font-weight: 700;
+}
+.tag-question textarea {
+  min-height: 70px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 12px;
+  resize: vertical;
+  background: rgba(255, 255, 255, 0.7);
+}
+.checkin-actions {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+}
+.recommendation-result {
+  margin-top: 18px;
+  background: var(--sage-pale);
+  border-radius: 15px;
+  padding: 15px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.recommendation-result > .icon {
+  color: var(--sage-deep);
+}
+.recommendation-result h3 {
+  font-size: 12px;
+}
+.recommendation-result p {
+  font-size: 9px;
+  color: var(--ink-soft);
+  margin-top: 3px;
+}
+.recommendation-result .btn {
+  margin-left: auto;
+}
+.mood-data-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px;
+}
+.month-card,
+.pattern-card {
+  padding: 24px;
+}
+.calendar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.calendar-head small,
+.pattern-card > small {
+  font-size: 8px;
+  color: var(--lavender-deep);
+  letter-spacing: 0.1em;
+}
+.calendar-head h2,
+.pattern-card h2 {
+  font-size: 24px;
+  margin-top: 4px;
+}
+.calendar-head button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: white;
+  margin-left: 4px;
+  cursor: pointer;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-top: 20px;
+}
+.calendar-grid > b {
+  font-size: 8px;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 7px;
+}
+.calendar-grid > button,
+.calendar-grid > span {
+  aspect-ratio: 1.2;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cream);
+  position: relative;
+  cursor: pointer;
+}
+.calendar-grid button i {
+  position: absolute;
+  top: 6px;
+  left: 7px;
+  font-size: 8px;
+  font-style: normal;
+  color: var(--ink-soft);
+}
+.calendar-grid button em {
+  font-style: normal;
+  font-size: 20px;
+}
+.calendar-grid button.selected-day {
+  outline: 2px solid var(--lavender);
+}
+.day-detail {
+  margin-top: 15px;
+  padding: 11px;
+  border-radius: 12px;
+  background: var(--lavender-pale);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.day-detail > span {
+  font-size: 23px;
+}
+.day-detail b,
+.day-detail small {
+  display: block;
+}
+.day-detail b {
+  font-size: 10px;
+}
+.day-detail small {
+  font-size: 8px;
+  color: var(--ink-soft);
+}
+.day-detail button {
+  border: 0;
+  background: none;
+  font-size: 8px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  cursor: pointer;
+}
+.day-detail button + button {
+  margin-left: 0;
+}
+.timeline-chart {
+  height: 150px;
+  display: flex;
+  align-items: end;
+  gap: 9px;
+  padding: 20px 0;
+}
+.timeline-chart > span {
+  height: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 7px;
+  align-items: center;
+}
+.timeline-chart i {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 20px;
+  background: linear-gradient(var(--lavender), var(--sage));
+}
+.timeline-chart small {
+  font-size: 7px;
+  color: var(--ink-soft);
+}
+.pattern-card h3 {
+  font-family: "DM Serif Display", serif;
+  font-size: 18px;
+  font-weight: 400;
+}
+.pattern-card p {
+  color: var(--ink-soft);
+  font-size: 9px;
+  line-height: 1.6;
+  margin-top: 7px;
+}

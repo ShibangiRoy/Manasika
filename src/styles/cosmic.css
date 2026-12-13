@@ -1,0 +1,188 @@
+/* Cosmic Corner. */
+.cosmic-page {
+  max-width: none;
+  padding: 0 0 80px;
+}
+.cosmic-sky {
+  background:
+    radial-gradient(circle at 75% 25%, #79628d, transparent 25%),
+    radial-gradient(circle at 15% 80%, #4c466d, transparent 35%),
+    linear-gradient(145deg, #282339, #3c304c);
+  color: white;
+  padding: 65px max(7vw, 45px);
+  position: relative;
+  overflow: hidden;
+}
+.cosmic-stars {
+  position: absolute;
+  inset: 20px 30px auto;
+  text-align: center;
+  color: var(--gold);
+  letter-spacing: 0.8em;
+  opacity: 0.7;
+}
+.cosmic-sky .kicker {
+  color: var(--gold);
+}
+.cosmic-sky > h1 {
+  font-size: 58px;
+  margin: 14px 0 8px;
+}
+.cosmic-sky > p {
+  color: #cbc4d1;
+  font-size: 11px;
+  max-width: 580px;
+  line-height: 1.6;
+}
+.cosmic-message {
+  max-width: 900px;
+  margin: 45px auto 0;
+  padding: 25px 30px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  border-radius: 22px;
+  display: flex;
+  gap: 25px;
+  align-items: center;
+}
+.cosmic-message > span {
+  font-size: 55px;
+  color: var(--gold);
+}
+.cosmic-message small {
+  color: var(--gold);
+  font-size: 8px;
+  letter-spacing: 0.13em;
+}
+.cosmic-message h2 {
+  font-size: 28px;
+  margin: 5px 0;
+}
+.cosmic-message p {
+  color: #cbc4d1;
+  font-size: 10px;
+}
+.zodiac-profile {
+  max-width: 1100px;
+  margin: 50px auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  padding: 0 28px;
+  align-items: center;
+}
+.zodiac-selector h2 {
+  font-size: 38px;
+  margin: 13px 0;
+}
+.zodiac-selector > p {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  max-width: 450px;
+  margin-bottom: 20px;
+}
+.zodiac-selector .field {
+  margin-bottom: 15px;
+}
+.zodiac-card {
+  background: linear-gradient(145deg, #3c324c, #5b4969);
+  color: white;
+  border-radius: var(--radius-lg);
+  padding: 34px;
+  min-height: 420px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.constellation {
+  position: absolute;
+  inset: 25px;
+  color: var(--gold);
+  font-size: 20px;
+  word-spacing: 40px;
+}
+.big-zodiac {
+  font-size: 70px;
+  color: var(--gold);
+}
+.zodiac-card > small {
+  color: var(--gold);
+  font-size: 8px;
+  letter-spacing: 0.13em;
+  margin: 10px;
+}
+.zodiac-card h2 {
+  font-size: 28px;
+  max-width: 400px;
+}
+.zodiac-card p {
+  color: #d0cad5;
+  font-size: 10px;
+  line-height: 1.7;
+  max-width: 420px;
+  margin: 12px 0;
+}
+.zodiac-card .tag {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: white;
+  margin: 3px;
+}
+.affirmation-card {
+  max-width: 1044px;
+  margin: 0 auto;
+  background: linear-gradient(120deg, #f1e9f5, #f8f1e8);
+  border-radius: var(--radius-lg);
+  padding: 35px;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+.affirmation-card > span {
+  font-size: 70px;
+  color: var(--lavender-deep);
+}
+.affirmation-card small {
+  font-size: 8px;
+  color: var(--lavender-deep);
+  letter-spacing: 0.13em;
+}
+.affirmation-card h2 {
+  font-size: 30px;
+  margin: 7px 0 15px;
+}
+.cosmic-bottom {
+  max-width: 1100px;
+  margin: 18px auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  padding: 0 28px;
+}
+.cosmic-bottom article {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 24px;
+}
+.cosmic-bottom article > .icon {
+  color: var(--lavender-deep);
+}
+.cosmic-bottom h3 {
+  font-family: "DM Serif Display", serif;
+  font-size: 22px;
+  font-weight: 400;
+  margin: 12px 0 5px;
+}
+.cosmic-bottom p {
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}

@@ -1,0 +1,165 @@
+/* Discover: topic library and articles. */
+.library-tools {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+.search {
+  width: 330px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 999px;
+  height: 45px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.search input {
+  border: 0;
+  outline: 0;
+  width: 100%;
+  background: transparent;
+  font-size: 11px;
+}
+.filter-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.topic-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  min-height: 290px;
+  display: flex;
+  flex-direction: column;
+}
+.topic-art {
+  height: 88px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  background: var(--lavender-pale);
+  color: var(--lavender-deep);
+  margin-bottom: 17px;
+}
+.topic-tone-1 .topic-art {
+  background: var(--sage-pale);
+  color: var(--sage-deep);
+}
+.topic-tone-2 .topic-art {
+  background: var(--rose-pale);
+  color: #79535b;
+}
+.topic-tone-3 .topic-art {
+  background: #f4eee0;
+  color: #806a3f;
+}
+.topic-card > span {
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+.topic-card h2 {
+  font-size: 21px;
+  margin: 9px 0 6px;
+}
+.topic-card p {
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.topic-card button {
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lavender-deep);
+  font-size: 10px;
+  font-weight: 700;
+  margin-top: auto;
+  padding: 15px 0 0;
+  cursor: pointer;
+}
+.empty-state {
+  text-align: center;
+  padding: 70px;
+  color: var(--ink-soft);
+}
+.empty-state h3 {
+  margin: 15px 0 6px;
+}
+.empty-state .btn {
+  margin-top: 20px;
+}
+.article-page {
+  max-width: 1100px;
+}
+.back-link {
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  margin-bottom: 30px;
+}
+.article {
+  max-width: 760px;
+  margin: auto;
+}
+.article > h1 {
+  font-size: clamp(48px, 7vw, 72px);
+  margin: 14px 0;
+}
+.article .lead {
+  font-size: 18px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+.article-note {
+  display: flex;
+  gap: 12px;
+  background: var(--sage-pale);
+  padding: 17px;
+  border-radius: 14px;
+  margin: 28px 0 45px;
+  color: var(--sage-deep);
+}
+.article-note p {
+  font-size: 10px;
+  line-height: 1.6;
+}
+.article > h2 {
+  font-size: 29px;
+  margin: 35px 0 12px;
+}
+.article > p:not(.lead) {
+  color: var(--ink-soft);
+  line-height: 1.8;
+  font-size: 13px;
+}
+.article details {
+  border-bottom: 1px solid var(--line);
+  padding: 20px 0;
+}
+.article summary {
+  font-family: "DM Serif Display", serif;
+  font-size: 20px;
+  cursor: pointer;
+}
+.article details p {
+  color: var(--ink-soft);
+  line-height: 1.8;
+  font-size: 12px;
+  margin-top: 14px;
+}

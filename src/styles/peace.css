@@ -1,0 +1,207 @@
+/* Peace Corner. */
+.peace-page {
+  background: radial-gradient(circle at 55% 28%, #f3ecfa, transparent 28%);
+}
+.sound-control {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 999px;
+  min-height: 38px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 9px;
+  cursor: pointer;
+}
+.peace-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-bottom: 20px;
+}
+.practice-stage {
+  min-height: 470px;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 24% 50%, #615275 0, #3b344b 35%, #2d2937 70%);
+  color: white;
+  padding: 40px max(5vw, 35px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 50px;
+  position: relative;
+  overflow: hidden;
+}
+.practice-stage:before {
+  content: "✦　·　˚　✧　　　　·　✦";
+  position: absolute;
+  top: 25px;
+  right: 40px;
+  color: rgba(228, 201, 142, 0.5);
+  letter-spacing: 0.5em;
+}
+.breathing-orb {
+  width: 280px;
+  height: 280px;
+  margin: auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  position: relative;
+}
+.breathing-orb:before,
+.breathing-orb:after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(183, 167, 217, 0.23);
+  inset: -25px;
+}
+.breathing-orb:after {
+  inset: 25px;
+  background: radial-gradient(circle, rgba(183, 167, 217, 0.42), rgba(183, 167, 217, 0.08));
+}
+.breathing-orb.running:after {
+  animation: breathe 8s ease-in-out infinite;
+}
+.breathing-orb > span {
+  width: 155px;
+  height: 155px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+.breathing-orb b {
+  font-family: "DM Serif Display", serif;
+  font-size: 25px;
+  font-weight: 400;
+}
+.breathing-orb small {
+  color: #c9bed3;
+  margin-top: 5px;
+}
+.practice-copy .kicker {
+  color: var(--gold);
+}
+.practice-copy h2 {
+  font-size: 38px;
+  margin: 13px 0;
+}
+.practice-copy > p {
+  color: #c9c5cf;
+  line-height: 1.8;
+  font-size: 11px;
+  max-width: 450px;
+}
+.duration-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 25px 0 18px;
+}
+.duration-row > span {
+  font-size: 9px;
+  color: #c9c5cf;
+  margin-right: 5px;
+}
+.duration-row .tag {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #ddd6e2;
+}
+.duration-row .tag-active {
+  background: var(--lavender);
+  color: var(--ink);
+}
+.practice-copy .btn-primary {
+  background: white;
+  color: var(--ink);
+}
+.ground-visual {
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  background: rgba(183, 167, 217, 0.12);
+}
+.ground-visual span {
+  font-family: "DM Serif Display", serif;
+  font-size: 100px;
+  line-height: 0.8;
+  color: var(--lavender);
+}
+.ground-visual small {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  margin-top: 20px;
+}
+.step-dots {
+  display: flex;
+  gap: 7px;
+  margin: 24px 0;
+}
+.step-dots i {
+  width: 35px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.15);
+}
+.step-dots i.active {
+  background: var(--gold);
+}
+.mindful-visual {
+  width: 250px;
+  height: 250px;
+  border-radius: 50% 50% 44% 44%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, rgba(183, 201, 176, 0.35), rgba(183, 167, 217, 0.2));
+  margin: auto;
+  color: var(--sage);
+}
+.peace-library > div:last-child {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.peace-library button {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 16px;
+  padding: 15px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.peace-library button > span {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: var(--lavender-pale);
+  color: var(--lavender-deep);
+}
+.peace-library button div {
+  flex: 1;
+}
+.peace-library h3 {
+  font-size: 11px;
+}
+.peace-library p {
+  font-size: 8px;
+  color: var(--ink-soft);
+  margin-top: 3px;
+}
