@@ -141,6 +141,22 @@ input, textarea, select {
   transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
 }
 
+/* ---------- Modals ---------- */
+.modal-backdrop { animation: fade-in var(--dur) var(--ease-out) both; }
+.modal-backdrop[data-state="closing"] { animation: fade-out var(--dur) var(--ease-in-out) both; }
+.modal { animation: modal-in var(--dur-slow) var(--ease-spring) both; }
+.modal[data-state="closing"] { animation: modal-out var(--dur) var(--ease-in-out) both; }
+.modal:focus { outline: none; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+@keyframes modal-out { to { opacity: 0; transform: translateY(10px) scale(0.98); } }
+
+/* ---------- Toasts ---------- */
+.toast { animation: toast-in var(--dur-slow) var(--ease-spring) both; }
+.toast[data-state="leaving"] { animation: toast-out var(--dur) var(--ease-in-out) both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(24px); } }
+
 /* ---------- Reduced motion: no movement, no page animations ---------- */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(page),

@@ -3,10 +3,12 @@ import { Icon } from "../../components/Icon";
 import { Button, Kicker, PageHeader } from "../../components/ui";
 import { getCreativePrompt, saveCreativeOutput } from "../../services/creativeDataset";
 import { type CreativeMediaItem, type CreativeUpload, type CreativeUploadMedium, deleteCreativeFile, deleteCreativeMedia, downloadCreativeFile, generateCreativeImage, generateCreativeText as requestCreativeText, getCreativeMediaStatus, getCreativeTrainingConsent, listCreativeMedia, listCreativeUploads, renameCreativeFile, saveCreativeInput, saveTrainingArtwork, setCreativeTrainingConsent, startCreativeSession, uploadCreativeFile } from "../../services/creativeMediaApi";
+import { useFeedback } from "../../components/Feedback";
 import { ArchivedImage } from "./ArchivedImage";
 import { CreativeLibrary } from "./CreativeLibrary";
 
 export function Creative() {
+  const { toast, confirm } = useFeedback();
   const [tab, setTab] = useState("My Art");
   const [story, setStory] = useState("");
   const [storyTitle, setStoryTitle] = useState("");
@@ -160,12 +162,14 @@ export function Creative() {
   };
 
   const removeUploadedFile = async (item: CreativeUpload) => {
-    if (!window.confirm(`Remove “${item.displayName}” from your private library?`)) return;
+    const ok = await confirm({ title: "Remove this file?", message: `“${item.displayName}” will be permanently removed from your private library.`, confirmLabel: "Remove", danger: true });
+    if (!ok) return;
     setUploadError("");
     try {
       await deleteCreativeFile(item.id);
       setUploads((current) => ({ ...current, [item.medium]: current[item.medium].filter((file) => file.id !== item.id) }));
-    } catch (error) { setUploadError(error instanceof Error ? error.message : "This file could not be removed."); }
+      toast({ message: `Removed “${item.displayName}”.` });
+    } catch (error) { toast({ tone: "error", message: error instanceof Error ? error.message : "This file could not be removed." }); }
   };
 
   const downloadUploadedFile = async (item: CreativeUpload) => {
@@ -196,9 +200,10 @@ export function Creative() {
     if (uploaded) setUploads((current) => ({ ...current, image: [uploaded, ...current.image] }));
     if (uploaded) setArtworkFile(null);
     setSaved(didSave);
-    setMediaError(artworkFile && !uploaded ? "Saved on this device, but the artwork could not be added to the backend file library."
-      : !didPersist ? "Saved on this device; the permanent archive is currently unavailable."
-      : !didTrainArtwork ? "Saved privately, but this artwork could not be added to the opt-in example database." : "");
+    if (artworkFile && !uploaded) toast({ tone: "error", message: "Your artwork couldn’t be added to your library. Please try again." });
+    else if (artworkFile) toast({ message: didTrainArtwork ? "Artwork saved to your library." : "Artwork saved to your library, but it couldn’t be shared as an example." });
+    else if (didPersist || didSave) toast({ tone: "info", message: "Prompt saved. Upload an image or generate one to add artwork to your gallery." });
+    else toast({ tone: "error", message: "This prompt couldn’t be saved. Please try again." });
   };
 
   const updateTrainingConsent = async (enabled: boolean) => {
@@ -235,7 +240,9 @@ export function Creative() {
     if (storedFiles.length) setUploads((current) => ({ ...current, music: [...storedFiles, ...current.music] }));
     if (audioFile && uploadedAudio) setAudioFile(null);
     setSaved(didSave);
-    window.alert(didSave && didPersist && uploadedNote && (!audioFile || uploadedAudio) ? "Your music note and selected audio were saved privately." : didSave ? "Saved in this browser; one or more files could not be added to the backend library." : "This browser could not save your music note.");
+    if (uploadedNote && (!audioFile || uploadedAudio)) toast({ message: audioFile ? "Music note and audio saved to your library." : "Music note saved to your library." });
+    else if (didSave || didPersist) toast({ tone: "error", message: "Saved on this device, but your library couldn’t be updated. Please try again." });
+    else toast({ tone: "error", message: "Your music note couldn’t be saved. Please try again." });
   };
 
   const saveStory = async () => {
@@ -250,7 +257,9 @@ export function Creative() {
     if (uploaded) setUploads((current) => ({ ...current, story: [uploaded, ...current.story] }));
     setSaved(didSave);
     if (uploaded) setStoryTitle(uploaded.displayName);
-    if (!didPersist || !uploaded) window.alert("Your story is saved in this browser, but could not be added to the backend file library.");
+    if (uploaded) toast({ message: `“${uploaded.displayName}” saved to your library.` });
+    else if (didSave || didPersist) toast({ tone: "error", message: "Saved on this device, but your library couldn’t be updated. Please try again." });
+    else toast({ tone: "error", message: "Your story couldn’t be saved. Please try again." });
   };
 
   return (
@@ -383,7 +392,7 @@ export function Creative() {
               automatically.
             </p>
             <Button
-              onClick={() => alert("Prototype: microphone permission would be requested here.")}
+              onClick={() => toast({ tone: "info", message: "Voice recording is coming soon. For now, upload an audio file below." })}
               icon="play"
             >
               Start recording
