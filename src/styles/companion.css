@@ -207,3 +207,68 @@
 .chat-side > button .icon:last-child {
   margin-left: auto;
 }
+
+/* ---------- Companion refresh: readable sizes, scrolling log, typing, notices ---------- */
+.chat-panel { min-height: 0; gap: 14px; }
+.chat-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.chat-toolbar-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.chat-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sage-deep); box-shadow: 0 0 0 3px var(--sage-pale); }
+.chat-new { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: white; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color 0.2s ease; }
+.chat-new:hover { background: var(--warm); }
+.chat-messages { overflow-y: auto; max-height: min(62vh, 640px); min-height: 280px; padding: 4px 6px 4px 0; scroll-behavior: smooth; }
+.message { max-width: min(78%, 640px); }
+.message p { font-size: 13.5px; margin: 0; }
+.message-content { font-size: 13.5px; }
+.message-avatar { font-size: 14px; }
+.quick-prompts { margin: 4px 0 0; }
+.quick-prompts button { font-size: 12px; padding: 9px 13px; transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.14s ease; }
+.quick-prompts button:hover:not(:disabled) { background: var(--lavender-pale); border-color: var(--lavender); }
+.quick-prompts button:active:not(:disabled) { transform: scale(0.97); }
+.chat-input { gap: 8px; background: white; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.chat-input:focus-within { border-color: var(--lavender); box-shadow: 0 0 0 4px rgba(183, 167, 217, 0.22); }
+.chat-input textarea { font: inherit; font-size: 14px; min-height: 44px; max-height: 160px; field-sizing: content; }
+.chat-input button { transition: transform 0.15s ease, opacity 0.2s ease; }
+.chat-input button:disabled { opacity: 0.35; cursor: not-allowed; }
+.chat-input button:not(:disabled):active { transform: scale(0.92); }
+.chat-disclaimer { font-size: 11px; text-align: center; flex-wrap: wrap; }
+.chat-side button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Typing indicator */
+.message-content.typing { display: inline-flex; gap: 5px; align-items: center; padding: 16px 18px; }
+.message-content.typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--lavender-deep); opacity: 0.35; animation: typing-dot 1.2s ease-in-out infinite; }
+.message-content.typing span:nth-child(2) { animation-delay: 0.15s; }
+.message-content.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing-dot { 30% { opacity: 1; transform: translateY(-3px); } 60% { opacity: 0.35; transform: none; } }
+
+/* New messages slide in */
+.message { animation: message-in 0.32s var(--ease-out, ease-out) both; }
+.message.user { animation-name: message-in-user; }
+@keyframes message-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes message-in-user { from { opacity: 0; transform: translate(8px, 4px); } }
+
+/* Notices */
+.message-notice { display: grid; gap: 8px; }
+.message-notice p { padding: 0; background: none; }
+.message-notice button { justify-self: start; border: 0; background: var(--ink); color: white; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.message.is-rate-limited .message-content { background: #fdf6e7; }
+.message-tag { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; color: var(--ink-soft); font-size: 11px; }
+.message.is-safety .message-content { background: #fdf2f2; border: 1px solid #f0d4d6; }
+
+@media (max-width: 760px) {
+  .chat-messages { max-height: none; min-height: 50vh; }
+  .chat-input { position: sticky; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 -10px 24px rgba(250, 248, 245, 0.9); }
+  .message { max-width: 92%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message, .message-content.typing span { animation: none !important; }
+}
+
+/* Paragraphs inside an AI reply are plain text, not nested bubbles (the bubble rule is for user messages). */
+.message-content p { padding: 0; background: none; border-radius: 0; margin: 0; }
+/* Tailwind's reset removes list markers; AI replies use real bullets and numbers. */
+.message-content ul, .rich-text ul { list-style: disc; }
+.message-content ol, .rich-text ol { list-style: decimal; }
+.rich-text ul, .rich-text ol { padding-left: 20px; }
+/* overflow: clip keeps the rounded corners without breaking the sticky mobile composer. */
+.chat-shell { overflow: clip; }
+@media (max-width: 760px) { .chat-messages > .message { scroll-margin-bottom: 190px; } }

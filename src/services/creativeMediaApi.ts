@@ -58,6 +58,14 @@ export function warmCreativeApi() {
   return warmupPromise;
 }
 
+/** An error response from the API, with its HTTP status (e.g. 429 for rate limits). */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function apiRequest<T>(url: string, init?: RequestInit, retried = false): Promise<T> {
   // Every call except the session handshake waits for a session, so parallel requests on a
   // first visit don't race ahead without a token (and log 401s).
@@ -77,7 +85,7 @@ async function apiRequest<T>(url: string, init?: RequestInit, retried = false): 
     return apiRequest<T>(url, init, true);
   }
   const body = await response.json().catch(() => ({})) as { error?: string };
-  if (!response.ok) throw new Error(body.error || `Creative media request failed (${response.status}).`);
+  if (!response.ok) throw new ApiError(body.error || `Request failed (${response.status}).`, response.status);
   return body as T;
 }
 
@@ -222,14 +230,14 @@ export function deleteCreativeMedia(id: string) {
   return apiRequest<{ deleted: boolean }>(`/api/creative/media/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
-export async function getCompanionMemoryReply(message: string) {
-  await startCreativeSession();
-  const result = await apiRequest<{ reply: string | null; safety?: string }>("/api/creative/companion-reply", {
+export type CompanionTurn = { role: "user" | "assistant"; text: string };
+
+export async function getCompanionMemoryReply(message: string, history: CompanionTurn[] = []) {
+  return apiRequest<{ reply: string | null; safety?: string }>("/api/creative/companion-reply", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, history }),
   });
-  return result.reply;
 }
 
 export async function saveCreativeInput(medium: "image" | "music" | "story", prompt: string, content = "") {

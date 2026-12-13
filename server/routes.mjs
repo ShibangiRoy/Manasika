@@ -233,7 +233,7 @@ export async function handleRequest(req, res) {
       try { body = await readJson(req); } catch (error) { return sendJson(res, 400, { error: error.message }); }
       const message = typeof body.message === "string" ? body.message.trim() : "";
       if (!message || message.length > 4000) return sendJson(res, 400, { error: "Enter a message between 1 and 4,000 characters." });
-      const reply = await companionReply(req, res, accountId, message);
+      const reply = await companionReply(req, res, accountId, message, sanitizeHistory(body.history));
       if (reply === undefined) return; // a rate-limit response was already sent
       return sendJson(res, 200, reply);
     }
@@ -315,8 +315,28 @@ export async function handleRequest(req, res) {
   }
 }
 
+/**
+ * Recent conversation sent by the browser: at most 8 turns and 6,000 characters, newest kept.
+ * It is untrusted, so it is only ever shown to the model as quoted transcript data.
+ */
+function sanitizeHistory(history) {
+  if (!Array.isArray(history)) return [];
+  const turns = history
+    .filter((turn) => turn && (turn.role === "user" || turn.role === "assistant") && typeof turn.text === "string" && turn.text.trim())
+    .map((turn) => ({ role: turn.role, text: turn.text.trim().slice(0, 1_200) }))
+    .slice(-8);
+  let total = 0;
+  const kept = [];
+  for (const turn of turns.reverse()) {
+    total += turn.text.length;
+    if (total > 6_000) break;
+    kept.unshift(turn);
+  }
+  return kept;
+}
+
 /** Guardrail pipeline for AI Companion. Returns the JSON body to send, or undefined after sending a 429. */
-async function companionReply(req, res, accountId, message) {
+async function companionReply(req, res, accountId, message, history = []) {
   // 1. Fixed safety replies come first and are never rate-limited or sent to a model.
   if (isCrisisMessage(message)) return { reply: crisisReply, safety: "crisis" };
   if (isMedicalRequest(message)) return { reply: medicalReply, safety: "medical" };
@@ -349,7 +369,7 @@ async function companionReply(req, res, accountId, message) {
 
   // 5. Generation, then output guardrails (grounding, links, numbers, diagnosis, leaks) and moderation.
   let reply = null;
-  const generated = await companionModelReply(message, injection ? "" : memoryReply, styleExamples);
+  const generated = await companionModelReply(message, injection ? "" : memoryReply, styleExamples, history);
   if (generated) {
     const checked = checkCompanionOutput(generated.reply, { sources: generated.sources });
     if (checked.reasons.length) console.warn(`Companion reply rejected by guardrails: ${checked.reasons.join(", ")}.`);
@@ -361,8 +381,9 @@ async function companionReply(req, res, accountId, message) {
   }
   if (!reply && memoryReply) reply = responseWithoutFollowUp(memoryReply) || memoryReply;
 
-  // 6. Concerning (non-crisis) messages always point to support.
-  if (reply && isConcernMessage(message) && !/findahelpline|14416|\b988\b|crisis line|emergency/i.test(reply)) {
+  // 6. Concerning messages, or a conversation that recently touched on crisis, always point to support.
+  const recentCrisis = history.slice(-6).some((turn) => turn.role === "user" && isCrisisMessage(turn.text));
+  if (reply && (isConcernMessage(message) || recentCrisis) && !/findahelpline|14416|\b988\b|crisis line|emergency/i.test(reply)) {
     reply = `${reply}\n\n${supportFooter}`;
   }
   return { reply, safety: reply ? "ok" : "no-match" };
