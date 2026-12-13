@@ -9,7 +9,7 @@ services:
         - archive/**
         - datasets/**
         - docs/**
-        - "*.md"
+        - README.md
     staticPublishPath: dist
     envVars:
       - key: VITE_CREATIVE_MEDIA_API_URL
@@ -45,7 +45,7 @@ services:
         - archive/**
         - datasets/**
         - docs/**
-        - "*.md"
+        - README.md
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: free
