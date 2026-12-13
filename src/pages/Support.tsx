@@ -1,8 +1,11 @@
+import { useState } from "react";
+import { SupportScript } from "./SupportScript";
 import { Icon } from "../components/Icon";
 import { Kicker, PageHeader } from "../components/ui";
 import { contactGmailUrl } from "../data/profile";
 
 export function Support() {
+  const [scriptOpen, setScriptOpen] = useState(false);
   return (
     <div className="page">
       <PageHeader
@@ -61,7 +64,7 @@ export function Support() {
             Many campuses offer confidential counselling or student wellness services. Ask student
             affairs or your campus health centre.
           </p>
-          <button>
+          <button type="button" onClick={() => setScriptOpen(true)}>
             Plan what to say <Icon name="arrow" />
           </button>
         </article>
@@ -94,6 +97,7 @@ export function Support() {
         <div><Kicker>A note to our team</Kicker><h2>Something on your mind?</h2><p>Questions, ideas, or a kind word—we’d love to hear from you.</p></div>
         <a className="btn btn-secondary" href={contactGmailUrl} target="_blank" rel="noreferrer">Contact Us <Icon name="arrow" size={16} /></a>
       </section>
+      {scriptOpen && <SupportScript close={() => setScriptOpen(false)} />}
     </div>
   );
 }
