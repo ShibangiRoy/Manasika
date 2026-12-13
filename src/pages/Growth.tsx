@@ -1,3 +1,4 @@
+import { useFeedback } from "../components/Feedback";
 import { useState } from "react";
 import { Icon } from "../components/Icon";
 import { Button, Kicker, Modal, PageHeader } from "../components/ui";
@@ -6,6 +7,7 @@ import { useSavedState } from "../lib/storage";
 import { type ActivityItem, type IconName, type MoodCheckIn, type ReflectionEntry } from "../types";
 
 export function Growth({ checkIns, activity }: { checkIns: MoodCheckIn[]; activity: ActivityItem[] }) {
+  const { toast } = useFeedback();
   const now = useCurrentTime();
   const [goalOpen, setGoalOpen] = useState(false);
   const [goals, setGoals] = useSavedState("manasika.growth.goals.v1", [
@@ -114,30 +116,34 @@ export function Growth({ checkIns, activity }: { checkIns: MoodCheckIn[]; activi
       </div>
       {goalOpen && (
         <Modal title="A small goal for yourself" close={() => setGoalOpen(false)}>
-          <p>Choose something gentle, specific, and within your control.</p>
-          <label className="field">
-            <span>My goal</span>
-            <input
-              autoFocus
-              value={newGoal}
-              onChange={(e) => setNewGoal(e.target.value)}
-              placeholder="For example: Take lunch away from my desk"
-            />
-          </label>
-          <div className="modal-actions">
-            <Button variant="ghost" onClick={() => setGoalOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                if (newGoal.trim()) setGoals((items) => [...items, { id: crypto.randomUUID(), text: newGoal.trim(), done: false }]);
-                setGoalOpen(false);
-                setNewGoal("");
-              }}
-            >
-              Save goal
-            </Button>
-          </div>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!newGoal.trim()) return;
+              setGoals((items) => [...items, { id: crypto.randomUUID(), text: newGoal.trim(), done: false }]);
+              setGoalOpen(false);
+              setNewGoal("");
+              toast({ message: "Goal added. Small steps count." });
+            }}
+          >
+            <p>Choose something gentle, specific, and within your control.</p>
+            <label className="field">
+              <span>My goal</span>
+              <input
+                value={newGoal}
+                onChange={(e) => setNewGoal(e.target.value)}
+                placeholder="For example: Take lunch away from my desk"
+              />
+            </label>
+            <div className="modal-actions">
+              <Button variant="ghost" onClick={() => setGoalOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!newGoal.trim()}>
+                Save goal
+              </Button>
+            </div>
+          </form>
         </Modal>
       )}
     </div>

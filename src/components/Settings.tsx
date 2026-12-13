@@ -1,9 +1,11 @@
+import { useFeedback } from "./Feedback";
 import { useState } from "react";
 import { type ActivityItem, type MoodCheckIn, type UserProfile } from "../types";
 import { Icon } from "./Icon";
 import { Button, Modal, Tag } from "./ui";
 
 export function Settings({ close, profile, setProfile, checkIns, activity, clearLocalData }: { close: () => void; profile: UserProfile; setProfile: React.Dispatch<React.SetStateAction<UserProfile>>; checkIns: MoodCheckIn[]; activity: ActivityItem[]; clearLocalData: () => void }) {
+  const { toast, confirm } = useFeedback();
   const [tab, setTab] = useState("Preferences");
   return (
     <Modal title="Your preferences" close={close}>
@@ -88,9 +90,12 @@ export function Settings({ close, profile, setProfile, checkIns, activity, clear
           </Button>
           <Button
             variant="ghost"
-            onClick={() =>
-              window.confirm("Delete all Manasika data saved in this browser? This cannot be undone.") && clearLocalData()
-            }
+            onClick={async () => {
+              const ok = await confirm({ title: "Delete all local data?", message: "Your check-ins, reflections, goals and preferences saved in this browser will be permanently deleted. This can’t be undone.", confirmLabel: "Delete everything", danger: true });
+              if (!ok) return;
+              clearLocalData();
+              toast({ message: "All local data was deleted." });
+            }}
           >
             Delete all local data
           </Button>

@@ -135,3 +135,40 @@ test("section changes animate, and stay still with reduced motion", async ({ pag
     .filter((animation) => animation.playState === "running" && (animation.effect?.getComputedTiming().duration ?? 0) > 50).length);
   expect(moving).toBe(0);
 });
+
+test("modals: Escape closes, focus is trapped and returns, Enter submits", async ({ page, isMobile }) => {
+  await enterApp(page);
+  await openSection(page, "My Growth", isMobile);
+  const opener = page.getByRole("button", { name: /set a new goal/i });
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "A small goal for yourself" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("input")).toBeFocused();
+  for (let i = 0; i < 6; i += 1) await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await dialog.locator("input").fill("Drink water between classes");
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Drink water between classes")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Goal added" })).toBeVisible();
+});
+
+test("destructive actions ask first, with an accessible confirm dialog", async ({ page, isMobile }) => {
+  await enterApp(page);
+  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await page.locator(".profile-card").click();
+  const settings = page.getByRole("dialog", { name: "Your preferences" });
+  await expect(settings).toBeVisible();
+  await settings.getByRole("button", { name: "Privacy & data" }).click();
+  await page.getByRole("button", { name: /delete all local data/i }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete all local data?" });
+  await expect(confirm).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  await expect(settings).toBeVisible();
+  await expect(settings.getByRole("button", { name: "Close", exact: true })).toBeVisible();
+});

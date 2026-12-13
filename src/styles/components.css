@@ -186,3 +186,108 @@ h1[tabindex="-1"]:focus {
   gap: 10px;
   margin-top: 8px;
 }
+
+/* Danger button (destructive confirms) */
+.btn-danger {
+  background: #b5484f;
+  color: white;
+  box-shadow: 0 9px 24px rgba(181, 72, 79, 0.22);
+}
+.btn-danger:hover { background: #9f3c43; }
+
+/* Toasts */
+.toast-region {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 200;
+  display: grid;
+  gap: 10px;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: white;
+  box-shadow: 0 18px 40px rgba(34, 31, 40, 0.28);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.toast p { margin: 0; }
+.toast-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+.toast-success .toast-icon { background: #5f775f; }
+.toast-error { background: #7a2f35; }
+.toast-error .toast-icon { background: rgba(255, 255, 255, 0.18); }
+.toast-action,
+.toast-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 999px;
+}
+.toast-action {
+  font-weight: 700;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.toast-action:hover { background: rgba(255, 255, 255, 0.24); }
+.toast-close { display: grid; place-items: center; width: 28px; height: 28px; opacity: 0.75; }
+.toast-close:hover { opacity: 1; background: rgba(255, 255, 255, 0.12); }
+@media (max-width: 760px) {
+  .toast-region { left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; }
+}
+.confirm-message { margin: 0; color: var(--ink-soft); line-height: 1.6; }
+
+/* Skeleton, empty and error states */
+.skeleton { display: grid; gap: 10px; }
+.skeleton-line,
+.skeleton-block {
+  display: block;
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--warm) 0%, #faf6f1 50%, var(--warm) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-block { border-radius: var(--radius-sm); }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.empty-state,
+.error-state {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 32px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink-soft);
+}
+.empty-state h3,
+.error-state h3 { margin: 0; color: var(--ink); font-size: 16px; }
+.empty-state p,
+.error-state p { margin: 0; max-width: 42ch; line-height: 1.55; }
+.empty-state-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--lavender-pale);
+  color: var(--lavender-deep);
+}
+.error-state { border-style: solid; border-color: #f0d4d6; background: #fdf6f6; }
