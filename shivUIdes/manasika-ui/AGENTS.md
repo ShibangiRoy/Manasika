@@ -14,8 +14,15 @@ A Vite development server is **already running** on `$PORT` (default 8443). You 
 This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
 
 - `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work
+- `src/App.tsx` - App root: top-level state (profile, check-ins, activity) and the page switch
+- `src/pages/` - One component per section (`Dashboard.tsx`, `Peace.tsx`, ...); Creative Space lives in `pages/creative/`, Cosmic Corner and its sub-pages in `pages/cosmic/`
+- `src/components/` - Shared UI: `ui.tsx` (Button, Tag, PageHeader, Modal, ...), `Icon.tsx`, `AppShell.tsx`, `Settings.tsx`
+- `src/data/` - Static content (navigation, moods, topics, zodiac tables, default profile)
+- `src/lib/` - Hooks and helpers (`useSavedState`, local-date helpers)
+- `src/services/` - Dataset loaders and the media/companion API client
+- `src/types.ts` - Shared types (`Page`, `UserProfile`, `MoodCheckIn`, ...)
 - `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
+- `server.mjs` + `server/` - Node API server (config, SQLite, dataset sync, companion, creative media, routes)
 - `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
 - `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
 - `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`

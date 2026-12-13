@@ -1,16 +1,17 @@
 {
-  "name": "figma-make-app",
+  "name": "manasika-ui",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "server": "node server.mjs",
-    "start": "node server.mjs",
     "build": "vite build",
-    "check:server": "node --check server.mjs",
-    "verify:deployment": "node scripts/verify-deployment.mjs",
     "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p .",
+    "start": "node server.mjs",
+    "server": "node server.mjs",
+    "check:server": "node scripts/check-server.mjs",
+    "verify:deployment": "node scripts/verify-deployment.mjs",
     "format": "oxfmt"
   },
   "dependencies": {

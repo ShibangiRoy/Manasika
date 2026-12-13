@@ -1,0 +1,66 @@
+import { database } from "./database.mjs";
+import { syncAugmentedCompanionDataset, syncCompanionMemory, syncCompanionResponseStyleDataset, syncCreativeDatasetFiles, syncCuratedCompanionTopics, syncPublicDomainLiterature } from "./datasetSync.mjs";
+
+await syncCompanionMemory();
+
+await syncCuratedCompanionTopics();
+
+await syncCompanionResponseStyleDataset();
+
+await syncCreativeDatasetFiles();
+
+await syncAugmentedCompanionDataset();
+
+await syncPublicDomainLiterature();
+
+export const accountInsert = database.prepare("INSERT OR IGNORE INTO creative_accounts(id, created_at) VALUES (?, ?)");
+
+export const getAccount = database.prepare("SELECT id FROM creative_accounts WHERE id = ?");
+
+export const insertMedia = database.prepare(`INSERT INTO creative_media
+  (id, account_id, prompt, model, mime_type, file_path, created_at, expires_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+
+export const listMedia = database.prepare(`SELECT id, prompt, model, mime_type, created_at, expires_at
+  FROM creative_media WHERE account_id = ? ORDER BY created_at DESC LIMIT 50`);
+
+export const getMedia = database.prepare(`SELECT id, account_id, prompt, model, mime_type, file_path, created_at
+  FROM creative_media WHERE id = ? AND account_id = ?`);
+
+export const countRecent = database.prepare(`SELECT COUNT(*) AS count FROM creative_media
+  WHERE account_id = ? AND created_at >= ?`);
+
+export const countGlobalRecent = database.prepare("SELECT COUNT(*) AS count FROM creative_media WHERE created_at >= ?");
+
+export const deleteMedia = database.prepare("DELETE FROM creative_media WHERE id = ? AND account_id = ?");
+
+export const insertCreativeUpload = database.prepare(`INSERT INTO creative_uploads
+  (id, account_id, medium, display_name, original_name, mime_type, size_bytes, file_path, created_at, updated_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+
+export const listCreativeUploads = database.prepare(`SELECT id, medium, display_name, original_name, mime_type, size_bytes, created_at, updated_at
+  FROM creative_uploads WHERE account_id = ? AND medium = ? ORDER BY created_at DESC LIMIT 200`);
+
+export const getCreativeUpload = database.prepare(`SELECT id, account_id, medium, display_name, original_name, mime_type, size_bytes, file_path, created_at, updated_at
+  FROM creative_uploads WHERE id = ? AND account_id = ?`);
+
+export const renameCreativeUpload = database.prepare(`UPDATE creative_uploads SET display_name = ?, updated_at = ? WHERE id = ? AND account_id = ?`);
+
+export const deleteCreativeUpload = database.prepare("DELETE FROM creative_uploads WHERE id = ? AND account_id = ?");
+
+export const insertCreativeInput = database.prepare(`INSERT INTO creative_user_inputs(id, account_id, medium, prompt, content, created_at)
+  VALUES (?, ?, ?, ?, ?, ?)`);
+
+export const listCompanionMemory = database.prepare("SELECT prompt, completion FROM ai_companion_memory");
+
+export const listCuratedCompanionMemory = database.prepare(`SELECT topic, aliases, prompt, completion
+  FROM ai_companion_curated_memory WHERE dataset_key = ?`);
+
+export const listCompanionLiterature = database.prepare(`SELECT title, author, translator, source_kind, source_location,
+  page_start, page_end, content, rights FROM ai_companion_literature`);
+
+export const listCompanionStyleMemory = database.prepare(`SELECT record_id, topic, prompt, completion
+  FROM ai_companion_style_memory WHERE dataset_key = ? AND style_eligible = 1`);
+
+export const getAugmentedCompanionCompletion = database.prepare(`SELECT completion FROM ai_companion_external_memory
+  WHERE dataset_key = ? AND record_id = ? AND support_eligible = 1`);
