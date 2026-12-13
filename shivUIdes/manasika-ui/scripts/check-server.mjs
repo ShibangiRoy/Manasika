@@ -1,11 +1,12 @@
-// Syntax-checks the API entry point and every module under server/ without starting the server.
+// Syntax-checks the API entry point, server/ modules and shared/ modules without starting the server.
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const files = ["server.mjs", ...readdirSync(path.join(appRoot, "server")).filter((f) => f.endsWith(".mjs")).map((f) => path.join("server", f))];
+const listDir = (dir, ext) => readdirSync(path.join(appRoot, dir)).filter((f) => f.endsWith(ext)).map((f) => path.join(dir, f));
+const files = ["server.mjs", ...listDir("server", ".mjs"), ...listDir("shared", ".js")];
 let failed = false;
 for (const file of files) {
   const result = spawnSync(process.execPath, ["--check", file], { cwd: appRoot, stdio: "inherit" });

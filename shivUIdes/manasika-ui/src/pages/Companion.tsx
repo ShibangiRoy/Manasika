@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Icon } from "../components/Icon";
 import { Button, PageHeader } from "../components/ui";
 import { getCompanionDatasetReply } from "../services/companionDataset";
+import { literatureIntentPattern, noMatchReply, personalSupportIntentPattern, psychologyLearningIntentPattern } from "../../shared/companionSafety.js";
 import { type IconName, type Page, type UserProfile } from "../types";
 
 export function Companion({ setPage, profile }: { setPage: (p: Page) => void; profile: UserProfile }) {
@@ -56,11 +57,11 @@ export function Companion({ setPage, profile }: { setPage: (p: Page) => void; pr
       { id: replyId, from: "ai", text: "Let me think this through with care…" },
     ]);
     setText("");
-    const literatureQuestion = /\b(book|novel|story|stories|character|plot|chapter|literature|fiction|poem|white nights|metamorphosis|dostoevsky|dostoyevsky|kafka|gregor samsa|nastenka|psycholog(?:y|ical)|perception|conditioning|psychometrics|intelligence|personality|heredity|developmental|social psychology|eysenck|textbook)\b/i.test(message)
-      && !/\b(i feel|i'm feeling|i am feeling|my anxiety|my depression|my mood|i have anxiety|i have depression|help me cope|what should i do|i am struggling|i'm struggling)\b/i.test(message);
+    const literatureQuestion = (literatureIntentPattern.test(message) || psychologyLearningIntentPattern.test(message))
+      && !personalSupportIntentPattern.test(message);
     const fallback = literatureQuestion
-      ? "I couldn't retrieve a reliable passage from the literature memory for this question, so I won't invent an answer."
-      : "I couldn't find a close match in my support memory, so I won't guess. For now, take one slow exhale, name the main pressure, and choose one small step you can finish in five minutes.";
+      ? "I couldn’t retrieve a reliable passage from the literature memory for this question, so I won’t invent an answer."
+      : noMatchReply;
     const reply = await getCompanionDatasetReply(message).catch(() => null);
     setMessages((items) => items.map((item) => item.id === replyId ? { ...item, text: reply || fallback } : item));
   };

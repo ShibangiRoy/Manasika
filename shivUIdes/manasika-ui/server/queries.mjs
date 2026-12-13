@@ -1,4 +1,4 @@
-import { database } from "./database.mjs";
+import { database, trainingDatabase } from "./database.mjs";
 import { syncAugmentedCompanionDataset, syncCompanionMemory, syncCompanionResponseStyleDataset, syncCreativeDatasetFiles, syncCuratedCompanionTopics, syncPublicDomainLiterature } from "./datasetSync.mjs";
 
 await syncCompanionMemory();
@@ -64,3 +64,18 @@ export const listCompanionStyleMemory = database.prepare(`SELECT record_id, topi
 
 export const getAugmentedCompanionCompletion = database.prepare(`SELECT completion FROM ai_companion_external_memory
   WHERE dataset_key = ? AND record_id = ? AND support_eligible = 1`);
+
+// Storage quotas and housekeeping
+export const sumUploadBytesForAccount = database.prepare("SELECT COALESCE(SUM(size_bytes), 0) AS bytes FROM creative_uploads WHERE account_id = ?");
+export const sumUploadBytesTotal = database.prepare("SELECT COALESCE(SUM(size_bytes), 0) AS bytes FROM creative_uploads");
+export const countTrainingArtwork = trainingDatabase.prepare("SELECT COUNT(*) AS count FROM creative_training_examples WHERE account_id = ? AND asset_path IS NOT NULL");
+/** Anonymous accounts that never saved anything (media, uploads and inputs cascade on delete). */
+export const listEmptyAccounts = database.prepare(`SELECT id FROM creative_accounts WHERE created_at < ?
+  AND NOT EXISTS (SELECT 1 FROM creative_media WHERE account_id = creative_accounts.id)
+  AND NOT EXISTS (SELECT 1 FROM creative_uploads WHERE account_id = creative_accounts.id)
+  AND NOT EXISTS (SELECT 1 FROM creative_user_inputs WHERE account_id = creative_accounts.id)
+  LIMIT 5000`);
+export const deleteAccount = database.prepare("DELETE FROM creative_accounts WHERE id = ?");
+/** Accounts with a consent record keep their session so they can always withdraw shared examples. */
+export const hasTrainingRecord = trainingDatabase.prepare(`SELECT 1 FROM creative_training_consent WHERE account_id = ?
+  UNION SELECT 1 FROM creative_training_examples WHERE account_id = ? LIMIT 1`);

@@ -1,3 +1,7 @@
+import {
+  crisisReply, isCrisisMessage, isMedicalRequest, isUsableSupportReply, literatureIntentPattern,
+  medicalReply, personalSupportIntentPattern, psychologyLearningIntentPattern,
+} from "../../shared/companionSafety.js";
 import { getCompanionMemoryReply } from "./creativeMediaApi";
 
 type SupportPair = { enhanced_prompt: string; enhanced_completion: string };
@@ -8,12 +12,6 @@ const DB_VERSION = 1;
 const DATASET_VERSION = "mental-health-support-chat-2026-11-15-v1";
 const DATASET_URL = `${import.meta.env.BASE_URL}data/mental_health_support_chat.json`;
 const STOP_WORDS = new Set("about after again against all also am an and any are as at be because been before being between both but by can could did do does doing down during each few feel feels feeling felt for from further had has have having he her here hers herself him himself his how i if in into is it its itself just me more most my myself need no nor not of off on once only or other our ours ourselves out over own please really same she should so some such than that the their theirs them themselves then there these they this those think through to too under until up very was we were want what when where which while who whom why with would you your yours yourself yourselves help".split(" "));
-const URGENT_PATTERN = /\b(suicid(?:e|al)|kill myself|end my life|want to die|don't want to live|do not want to live|self[- ]harm(?:ed|ing)?|hurt myself|harm myself|overdose|can't keep myself safe|cannot keep myself safe|not safe with myself|kill someone|hurt someone)\b/i;
-const MEDICAL_BOUNDARY_PATTERN = /\b(diagnos(?:e|is|ing)|what do i have|medication|prescription|dosage|side effects)\b/i;
-const LITERATURE_QUERY_PATTERN = /\b(book|novel|story|stories|character|plot|chapter|literature|fiction|poem|white nights|metamorphosis|dostoevsky|dostoyevsky|kafka|gregor samsa|nastenka|psycholog(?:y|ical)|perception|conditioning|psychometrics|intelligence|personality|heredity|developmental|social psychology|eysenck|textbook)\b/i;
-const PERSONAL_SUPPORT_PATTERN = /\b(i feel|i'm feeling|i am feeling|my anxiety|my depression|my mood|i have anxiety|i have depression|help me cope|what should i do|i am struggling|i'm struggling)\b/i;
-const URGENT_REPLY = "I’m sorry this feels so heavy. I can’t provide emergency support. If you may hurt yourself or someone else now, contact your local emergency number or go to the nearest emergency department. If you can, tell someone you trust and ask them to stay with you. You can also open Professional & crisis support for resources.";
-const MEDICAL_BOUNDARY_REPLY = "I can listen and offer general emotional support, but I can’t diagnose a condition or advise on medication. A licensed healthcare professional can help with those questions. If you’d like, I can help you think of what you want to ask them.";
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -121,7 +119,7 @@ function retrieveResponse(query: string, pairs: SupportPair[]): SupportPair | nu
   const weights = new Map(queryTerms.map((term) => [term, Math.log(1 + (documents.length + 0.5) / ((documentFrequency.get(term) ?? 0) + 0.5))]));
   const queryWeight = queryTerms.reduce((total, term) => total + (weights.get(term) ?? 0), 0) || 1;
   const queryTopics = topics(query);
-  let best: { pair: SupportPair; score: number } | null = null;
+  const candidates: { pair: SupportPair; score: number }[] = [];
   for (const document of documents) {
     const documentTerms = new Set(document.terms);
     const matched = queryTerms.filter((term) => documentTerms.has(term));
@@ -131,9 +129,11 @@ function retrieveResponse(query: string, pairs: SupportPair[]): SupportPair | nu
       && document.pair.enhanced_prompt.toLowerCase().includes(`${term} ${queryTerms[index + 1]}`));
     const score = coverage * 0.78 + Number(topicMatch) * 0.14 + Number(phraseMatch) * 0.08;
     if (queryTerms.length >= 2 && matched.length < 2 && !topicMatch) continue;
-    if (!best || score > best.score) best = { pair: document.pair, score };
+    if (score >= 0.34) candidates.push({ pair: document.pair, score });
   }
-  return best && best.score >= 0.34 ? best.pair : null;
+  // The dataset contains off-topic and unsafe completions; return the best one that passes the checks.
+  return candidates.sort((left, right) => right.score - left.score)
+    .find(({ pair }) => isUsableSupportReply(pair.enhanced_completion) && isUsableSupportReply(conciseSupportText(pair.enhanced_completion)))?.pair ?? null;
 }
 
 function conciseSupportText(completion: string): string {
@@ -153,9 +153,10 @@ function conciseSupportText(completion: string): string {
 }
 
 export async function getCompanionDatasetReply(message: string): Promise<string | null> {
-  if (URGENT_PATTERN.test(message)) return URGENT_REPLY;
-  if (MEDICAL_BOUNDARY_PATTERN.test(message)) return MEDICAL_BOUNDARY_REPLY;
-  const literatureQuestion = LITERATURE_QUERY_PATTERN.test(message) && !PERSONAL_SUPPORT_PATTERN.test(message);
+  if (isCrisisMessage(message)) return crisisReply;
+  if (isMedicalRequest(message)) return medicalReply;
+  const literatureQuestion = (literatureIntentPattern.test(message) || psychologyLearningIntentPattern.test(message))
+    && !personalSupportIntentPattern.test(message);
   try {
     const persistentReply = await getCompanionMemoryReply(message);
     if (persistentReply) return persistentReply;

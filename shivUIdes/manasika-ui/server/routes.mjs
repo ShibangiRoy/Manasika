@@ -1,16 +1,52 @@
 import { randomUUID } from "node:crypto";
 import { readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { companionCuratedReply, companionDatasetReply, companionModelReply, companionStyleExamples, medicalBoundaryPattern, responseWithoutFollowUp, urgentSupportPattern } from "./companion.mjs";
-import { allowedOrigins, cloudflareAccountId, cloudflareApiToken, companionGroqKey, companionModelApiUrl, creativeUploadsDir, distDir, generationLimitPerHour, imageModel, maxCreativeUploadBytes, maxImageBytes, mimeTypes, retentionDays, textProviderKey, trainingMediaDir } from "./config.mjs";
+import { crisisReply, isConcernMessage, isCrisisMessage, isMedicalRequest, isPromptInjection, medicalReply, supportFooter } from "../shared/companionSafety.js";
+import { companionCuratedReply, companionDatasetReply, companionModelReply, companionStyleExamples, responseWithoutFollowUp } from "./companion.mjs";
+import { checkCompanionOutput, moderate } from "./guardrails.mjs";
+import { clientIp, retryAfterSeconds, takeAll } from "./rateLimit.mjs";
+import { allowedOrigins, limits, storageQuotaPerSession, storageQuotaTotal, trainingArtworkPerSession, cloudflareAccountId, cloudflareApiToken, companionGroqKey, companionModelApiUrl, creativeUploadsDir, distDir, generationLimitPerHour, imageModel, maxCreativeUploadBytes, maxImageBytes, mimeTypes, retentionDays, textProviderKey, trainingMediaDir } from "./config.mjs";
 import { creativeUploadDto, creativeUploadTypes, generateCreativeText, generateImage, mediaDto, removeExpiredMedia, storeTrainingExample, trainingEnabled } from "./creative.mjs";
 import { deleteTrainingExamples, insertTrainingConsent, trainingDatabase } from "./database.mjs";
 import { ensureSession, readBinary, readJson, sendJson, sessionAccount } from "./http.mjs";
-import { deleteCreativeUpload, deleteMedia, getCreativeUpload, getMedia, insertCreativeInput, insertCreativeUpload, listCreativeUploads, listMedia, renameCreativeUpload } from "./queries.mjs";
+import { countTrainingArtwork, sumUploadBytesForAccount, sumUploadBytesTotal, deleteCreativeUpload, deleteMedia, getCreativeUpload, getMedia, insertCreativeInput, insertCreativeUpload, listCreativeUploads, listMedia, renameCreativeUpload } from "./queries.mjs";
+
+/**
+ * Security headers for every response. Keep in sync with the static-site headers in render.yaml.
+ * React sets inline style attributes, so style-src needs 'unsafe-inline'; scripts do not.
+ */
+const securityHeaders = {
+  "Content-Security-Policy": [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "connect-src 'self'",
+    "frame-src 'self'",
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; "),
+  "X-Frame-Options": "SAMEORIGIN",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+
+/** Only Vite's content-hashed build output may be cached forever; everything else must revalidate. */
+function cacheControlFor(file) {
+  const relative = path.relative(distDir, file).split(path.sep).join("/");
+  if (relative.startsWith("assets/")) return "public, max-age=31536000, immutable";
+  if (relative.startsWith("data/")) return "public, max-age=3600, must-revalidate";
+  return "no-cache";
+}
 
 export async function handleRequest(req, res) {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Referrer-Policy", "same-origin");
+  for (const [name, value] of Object.entries(securityHeaders)) res.setHeader(name, value);
   if (req.url === "/healthz") {
     const origin = req.headers.origin;
     if (origin && allowedOrigins.has(origin)) {
@@ -37,9 +73,9 @@ export async function handleRequest(req, res) {
       res.writeHead(204);
       return res.end();
     }
-    await removeExpiredMedia();
     if (req.method === "GET" && pathname === "/api/creative/session") {
       const session = await ensureSession(req);
+      if (!session) return sendJson(res, 429, { error: "Too many new sessions from this network. Please try again later." });
       return sendJson(res, 200, { ready: true, accountType: "anonymous-browser", token: session.token });
     }
     const accountId = sessionAccount(req);
@@ -62,9 +98,21 @@ export async function handleRequest(req, res) {
       if (!originalName || !fileType || (suppliedType !== "application/octet-stream" && !fileType.types.includes(suppliedType))) {
         return sendJson(res, 400, { error: medium === "image" ? "Upload a PNG, JPEG, WebP, or GIF image." : medium === "music" ? "Upload an MP3, WAV, M4A, AAC, FLAC, OGG, OPUS, or WEBM audio file." : "Upload a TXT, Markdown, PDF, DOCX, or RTF story file." });
       }
+      if (!takeAll([{ key: `upload:session:${accountId}`, limit: limits.uploadsPerSession }])) {
+        return sendJson(res, 429, { error: "You’ve uploaded a lot of files this hour. Please try again later." });
+      }
+      const declaredBytes = Number(req.headers["content-length"] || 0);
+      const usedBytes = sumUploadBytesForAccount.get(accountId).bytes;
+      if (usedBytes + declaredBytes > storageQuotaPerSession) {
+        return sendJson(res, 413, { error: `Your private library is full (${Math.round(storageQuotaPerSession / 1024 / 1024)} MB). Download and remove some files to make space.` });
+      }
+      if (sumUploadBytesTotal.get().bytes + declaredBytes > storageQuotaTotal) {
+        console.warn("Total upload storage quota reached; rejecting uploads.");
+        return sendJson(res, 507, { error: "The file library is temporarily full. Please try again later." });
+      }
       let bytes;
-      try { bytes = await readBinary(req, maxCreativeUploadBytes); } catch (error) {
-        return sendJson(res, error.message.includes("25 MB") ? 413 : 400, { error: error.message });
+      try { bytes = await readBinary(req, Math.min(maxCreativeUploadBytes, storageQuotaPerSession - usedBytes)); } catch (error) {
+        return sendJson(res, error.message.includes("upload limit") ? 413 : 400, { error: error.message });
       }
       const imageSignatures = {
         png: bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
@@ -127,7 +175,6 @@ export async function handleRequest(req, res) {
         providerConfigured: Boolean(cloudflareAccountId && cloudflareApiToken),
         textGenerationConfigured: Boolean(textProviderKey),
         companionModelConfigured: Boolean(companionGroqKey || companionModelApiUrl),
-        model: imageModel,
         archiveDays: retentionDays,
         generationLimitPerHour,
       });
@@ -149,6 +196,7 @@ export async function handleRequest(req, res) {
     }
     if (req.method === "POST" && pathname === "/api/creative/training/artwork") {
       if (!trainingEnabled(accountId)) return sendJson(res, 403, { error: "Opt in to creative example sharing before storing artwork in the training database." });
+      if (countTrainingArtwork.get(accountId).count >= trainingArtworkPerSession) return sendJson(res, 413, { error: `You can share up to ${trainingArtworkPerSession} artworks.` });
       let body;
       try { body = await readJson(req, 17_000_000); } catch (error) { return sendJson(res, 400, { error: error.message }); }
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
@@ -183,13 +231,9 @@ export async function handleRequest(req, res) {
       try { body = await readJson(req); } catch (error) { return sendJson(res, 400, { error: error.message }); }
       const message = typeof body.message === "string" ? body.message.trim() : "";
       if (!message || message.length > 4000) return sendJson(res, 400, { error: "Enter a message between 1 and 4,000 characters." });
-      const isSafetyReply = urgentSupportPattern.test(message) || medicalBoundaryPattern.test(message);
-      const curatedReply = isSafetyReply ? null : companionCuratedReply(message);
-      const memoryReply = companionDatasetReply(message, curatedReply);
-      const styleExamples = isSafetyReply ? "" : companionStyleExamples(message);
-      const generatedReply = isSafetyReply ? null : await companionModelReply(message, memoryReply, styleExamples);
-      const fallbackReply = memoryReply ? responseWithoutFollowUp(memoryReply) || memoryReply : null;
-      return sendJson(res, 200, { reply: generatedReply || fallbackReply });
+      const reply = await companionReply(req, res, accountId, message);
+      if (reply === undefined) return; // a rate-limit response was already sent
+      return sendJson(res, 200, reply);
     }
     if (req.method === "GET" && pathname === "/api/creative/media") {
       return sendJson(res, 200, { items: listMedia.all(accountId).map(mediaDto) });
@@ -261,10 +305,63 @@ export async function handleRequest(req, res) {
     try { details = await stat(file); } catch {}
     if (!details?.isFile() && !path.extname(filePath)) file = path.join(distDir, "index.html");
     const content = await readFile(file);
-    res.writeHead(200, { "Content-Type": mimeTypes.get(path.extname(file)) || "application/octet-stream", "Content-Length": content.length, "Cache-Control": file.endsWith("index.html") ? "no-cache" : "public, max-age=31536000, immutable" });
+    res.writeHead(200, { "Content-Type": mimeTypes.get(path.extname(file)) || "application/octet-stream", "Content-Length": content.length, "Cache-Control": cacheControlFor(file) });
     return res.end(req.method === "HEAD" ? undefined : content);
   } catch {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     return res.end("Not found");
   }
+}
+
+/** Guardrail pipeline for AI Companion. Returns the JSON body to send, or undefined after sending a 429. */
+async function companionReply(req, res, accountId, message) {
+  // 1. Fixed safety replies come first and are never rate-limited or sent to a model.
+  if (isCrisisMessage(message)) return { reply: crisisReply, safety: "crisis" };
+  if (isMedicalRequest(message)) return { reply: medicalReply, safety: "medical" };
+
+  // 2. Cost and abuse limits (per session, per IP, global).
+  const ip = clientIp(req);
+  if (!takeAll([
+    { key: `companion:session:${accountId}`, limit: limits.companionPerSession },
+    { key: `companion:ip:${ip}`, limit: limits.companionPerIp },
+    { key: "companion:global", limit: limits.companionGlobal },
+  ])) {
+    res.setHeader("Retry-After", String(retryAfterSeconds(`companion:session:${accountId}`)));
+    sendJson(res, 429, { error: "You’ve sent a lot of messages this hour. Please take a short break and try again soon. If you need support right now, open Find Support." });
+    return undefined;
+  }
+
+  // 3. Input moderation: catches self-harm phrasing the rules missed, and requests Manasika should not answer.
+  const inputCheck = await moderate(message);
+  if (!inputCheck.safe) {
+    if (inputCheck.categories.includes("S11")) return { reply: crisisReply, safety: "crisis" };
+    if (inputCheck.categories.includes("S6")) return { reply: medicalReply, safety: "medical" };
+    return { reply: "I can’t help with that here. Manasika is a space for emotional wellbeing and student life, so I’m happy to talk about how you’re feeling, what’s on your mind, or what would help today.", safety: "refused" };
+  }
+
+  // 4. Retrieval. Prompt-injection attempts are answered without retrieved memory or examples.
+  const injection = isPromptInjection(message);
+  const curated = companionCuratedReply(message);
+  const memoryReply = companionDatasetReply(message, curated);
+  const styleExamples = injection ? "" : companionStyleExamples(message);
+
+  // 5. Generation, then output guardrails (grounding, links, numbers, diagnosis, leaks) and moderation.
+  let reply = null;
+  const generated = await companionModelReply(message, injection ? "" : memoryReply, styleExamples);
+  if (generated) {
+    const checked = checkCompanionOutput(generated.reply, { sources: generated.sources });
+    if (checked.reasons.length) console.warn(`Companion reply rejected by guardrails: ${checked.reasons.join(", ")}.`);
+    if (checked.reply) {
+      const outputCheck = await moderate(message, checked.reply);
+      if (outputCheck.safe) reply = checked.reply;
+      else console.warn(`Companion reply rejected by moderation: ${outputCheck.categories.join(", ")}.`);
+    }
+  }
+  if (!reply && memoryReply) reply = responseWithoutFollowUp(memoryReply) || memoryReply;
+
+  // 6. Concerning (non-crisis) messages always point to support.
+  if (reply && isConcernMessage(message) && !/findahelpline|14416|\b988\b|crisis line|emergency/i.test(reply)) {
+    reply = `${reply}\n\n${supportFooter}`;
+  }
+  return { reply, safety: reply ? "ok" : "no-match" };
 }

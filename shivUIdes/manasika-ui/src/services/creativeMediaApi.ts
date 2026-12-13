@@ -56,7 +56,7 @@ export function warmCreativeApi() {
   return warmupPromise;
 }
 
-async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
+async function apiRequest<T>(url: string, init?: RequestInit, retried = false): Promise<T> {
   const headers = new Headers(init?.headers);
   const token = localStorage.getItem(sessionStorageKey);
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -65,6 +65,12 @@ async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
     headers,
     credentials: apiBase ? "omit" : "same-origin",
   });
+  // Session tokens expire and older tokens must be upgraded: renew once and retry.
+  if (response.status === 401 && !retried && url !== "/api/creative/session") {
+    sessionPromise = null;
+    await startCreativeSession();
+    return apiRequest<T>(url, init, true);
+  }
   const body = await response.json().catch(() => ({})) as { error?: string };
   if (!response.ok) throw new Error(body.error || `Creative media request failed (${response.status}).`);
   return body as T;
@@ -179,7 +185,7 @@ export function generateCreativeImage(prompt: string) {
 }
 
 export function generateCreativeText(medium: "music" | "story", prompt: string) {
-  return apiRequest<{ content: string; model: string; createdAt: string }>("/api/creative/generate-text", {
+  return apiRequest<{ content: string; createdAt: string; safety?: "crisis" }>("/api/creative/generate-text", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ medium, prompt }),
@@ -192,7 +198,7 @@ export function deleteCreativeMedia(id: string) {
 
 export async function getCompanionMemoryReply(message: string) {
   await startCreativeSession();
-  const result = await apiRequest<{ reply: string | null }>("/api/creative/companion-reply", {
+  const result = await apiRequest<{ reply: string | null; safety?: string }>("/api/creative/companion-reply", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message }),

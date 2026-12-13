@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { host, port } from "./server/config.mjs";
 import { database, trainingDatabase } from "./server/database.mjs";
 import { sendJson } from "./server/http.mjs";
+import { startHousekeeping } from "./server/housekeeping.mjs";
 import { handleRequest } from "./server/routes.mjs";
 
 const server = createServer((req, res) => {
@@ -11,6 +12,8 @@ const server = createServer((req, res) => {
     else res.destroy();
   });
 });
+
+startHousekeeping();
 
 server.listen(port, host, () => {
   console.log(`Manasika media server listening at http://${host}:${port}`);

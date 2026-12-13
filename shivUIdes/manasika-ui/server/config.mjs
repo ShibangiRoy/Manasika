@@ -66,6 +66,48 @@ export const companionGroqModel = process.env.COMPANION_GROQ_MODEL || "openai/gp
 
 export const companionModelApiUrl = process.env.COMPANION_MODEL_API_URL || "";
 
+/** OpenAI-compatible Groq endpoint. Overridable for tests or a compatible proxy. */
+export const groqApiBaseUrl = (process.env.GROQ_API_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/$/, "");
+
+/** Shared secret sent to the optional LoRA companion service (must match its COMPANION_MODEL_API_TOKEN). */
+export const companionModelApiToken = process.env.COMPANION_MODEL_API_TOKEN || "";
+
+/** Groq Llama Guard model used for content moderation, or "off". Falls back to rule-based guardrails when unavailable. */
+export const moderationModel = (process.env.MODERATION_MODEL || "meta-llama/llama-guard-4-12b").trim();
+
+/** Trust X-Forwarded-For for client IPs (set on Render and behind other reverse proxies). */
+export const trustProxy = /^(1|true|yes)$/i.test(process.env.TRUST_PROXY || "");
+
+function limitFromEnv(name, fallback, min = 1, max = 100_000) {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? Math.min(max, Math.max(min, Math.floor(value))) : fallback;
+}
+
+/** Hourly request limits. Each endpoint has per-session, per-IP and global caps. */
+export const limits = {
+  companionPerSession: limitFromEnv("COMPANION_MESSAGES_PER_HOUR", 60),
+  companionPerIp: limitFromEnv("COMPANION_MESSAGES_PER_IP_PER_HOUR", 120),
+  companionGlobal: limitFromEnv("COMPANION_GLOBAL_MESSAGES_PER_HOUR", 1_500),
+  textPerSession: limitFromEnv("TEXT_GENERATIONS_PER_HOUR", 10),
+  textPerIp: limitFromEnv("TEXT_GENERATIONS_PER_IP_PER_HOUR", 20),
+  textGlobal: limitFromEnv("TEXT_GLOBAL_GENERATIONS_PER_HOUR", 200),
+  imagePerIp: limitFromEnv("MEDIA_GENERATIONS_PER_IP_PER_HOUR", 6),
+  sessionsPerIp: limitFromEnv("SESSIONS_PER_IP_PER_HOUR", 20),
+  sessionsGlobal: limitFromEnv("SESSIONS_GLOBAL_PER_HOUR", 600),
+  uploadsPerSession: limitFromEnv("UPLOADS_PER_HOUR", 30),
+};
+
+/** Storage quotas in bytes. */
+export const storageQuotaPerSession = limitFromEnv("STORAGE_QUOTA_MB_PER_SESSION", 100, 1, 10_000) * 1024 * 1024;
+export const storageQuotaTotal = limitFromEnv("STORAGE_QUOTA_MB_TOTAL", 2_048, 10, 1_000_000) * 1024 * 1024;
+export const trainingArtworkPerSession = limitFromEnv("TRAINING_ARTWORK_PER_SESSION", 20);
+
+/** Session tokens expire after this many days without the app being opened (each visit renews them). */
+export const sessionTtlSeconds = limitFromEnv("SESSION_TTL_DAYS", 90, 1, 3_650) * 24 * 60 * 60;
+
+/** Anonymous accounts with no saved data are deleted after this many days. */
+export const emptyAccountRetentionDays = limitFromEnv("EMPTY_ACCOUNT_RETENTION_DAYS", 7, 1, 3_650);
+
 export const allowedOrigins = new Set((process.env.CREATIVE_MEDIA_ALLOWED_ORIGINS || "http://localhost:4173,http://127.0.0.1:4173,http://localhost:8443,http://127.0.0.1:8443")
   .split(",").map((origin) => origin.trim()).filter(Boolean));
 
