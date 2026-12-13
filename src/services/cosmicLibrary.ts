@@ -62,14 +62,24 @@ async function fetchCosmic<T>(file: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-let astrologyPromise: Promise<AstrologyLibrary> | null = null;
+/** Compact atlas index built by scripts/build-atlas-index.mjs (only the fields the atlas shows). */
+export type AtlasNote = {
+  /** index into AtlasIndex.sources */ s: number;
+  /** title */ t: string;
+  /** body text */ b: string;
+  c?: string; p?: string; h?: string; a?: string; z?: string; e?: string;
+  /** extra searchable text */ x?: string;
+};
+export type AtlasIndex = { version: number; record_count: number; sources: string[]; records: AtlasNote[] };
+
+let atlasPromise: Promise<AtlasIndex> | null = null;
+export function loadAtlasIndex() {
+  if (!atlasPromise) atlasPromise = fetchCosmic<AtlasIndex>("atlas-index.json").catch((error) => { atlasPromise = null; throw error; });
+  return atlasPromise;
+}
+
 let tarotPromise: Promise<TarotLibrary> | null = null;
 let graphPromise: Promise<CosmicGraph> | null = null;
-
-export function loadAstrologyLibrary() {
-  if (!astrologyPromise) astrologyPromise = fetchCosmic<AstrologyLibrary>("astrology-reference.json").catch((error) => { astrologyPromise = null; throw error; });
-  return astrologyPromise;
-}
 
 export function loadTarotLibrary() {
   if (!tarotPromise) tarotPromise = fetchCosmic<TarotLibrary>("tarot-deck.json").catch((error) => { tarotPromise = null; throw error; });
