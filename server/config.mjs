@@ -66,6 +66,9 @@ export const companionGroqModel = process.env.COMPANION_GROQ_MODEL || "openai/gp
 
 export const companionModelApiUrl = process.env.COMPANION_MODEL_API_URL || "";
 
+/** Cloudflare API base (overridable for tests). */
+export const cloudflareApiBaseUrl = (process.env.CLOUDFLARE_API_BASE_URL || "https://api.cloudflare.com/client/v4").replace(/\/$/, "");
+
 /** OpenAI-compatible Groq endpoint. Overridable for tests or a compatible proxy. */
 export const groqApiBaseUrl = (process.env.GROQ_API_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/$/, "");
 

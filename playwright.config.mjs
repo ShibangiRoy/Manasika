@@ -15,7 +15,12 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
+  webServer: [{
+    command: "node tests/fixtures/fake-providers.mjs",
+    url: "http://127.0.0.1:4399/healthz",
+    reuseExistingServer: false,
+    env: { PORT: "4399" },
+  }, {
     command: "node server.mjs",
     url: `http://127.0.0.1:${port}/healthz`,
     timeout: 120_000,
@@ -26,8 +31,14 @@ export default defineConfig({
       MANASIKA_MEDIA_DATA_DIR: "./.tmp-ui-test-data",
       MEDIA_SESSION_SECRET: "ui-test-secret",
       MODERATION_MODEL: "off",
-      GROQ_API_KEY: "", COMPANION_GROQ_API_KEY: "", CLOUDFLARE_API_TOKEN: "", CLOUDFLARE_ACCOUNT_ID: "",
+      // Fake providers (tests/fixtures/fake-providers.mjs): generation works without spending real quota.
+      GROQ_API_KEY: "test", COMPANION_GROQ_API_KEY: "test", GROQ_API_BASE_URL: "http://127.0.0.1:4399",
+      CLOUDFLARE_API_TOKEN: "test", CLOUDFLARE_ACCOUNT_ID: "test", CLOUDFLARE_API_BASE_URL: "http://127.0.0.1:4399",
       CREATIVE_MEDIA_ALLOWED_ORIGINS: `http://127.0.0.1:${port}`,
+      // Every test is a new browser session from the same IP; lift the abuse limits for the suite.
+      SESSIONS_PER_IP_PER_HOUR: "100000", SESSIONS_GLOBAL_PER_HOUR: "100000", MEDIA_GENERATIONS_PER_IP_PER_HOUR: "100000",
+      MEDIA_GLOBAL_GENERATIONS_PER_HOUR: "100", TEXT_GENERATIONS_PER_IP_PER_HOUR: "100000", TEXT_GLOBAL_GENERATIONS_PER_HOUR: "100000",
+      COMPANION_MESSAGES_PER_IP_PER_HOUR: "100000", COMPANION_GLOBAL_MESSAGES_PER_HOUR: "100000",
     },
-  },
+  }],
 });

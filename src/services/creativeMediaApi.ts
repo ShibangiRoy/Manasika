@@ -59,6 +59,9 @@ export function warmCreativeApi() {
 }
 
 async function apiRequest<T>(url: string, init?: RequestInit, retried = false): Promise<T> {
+  // Every call except the session handshake waits for a session, so parallel requests on a
+  // first visit don't race ahead without a token (and log 401s).
+  if (url !== "/api/creative/session") await startCreativeSession();
   const headers = new Headers(init?.headers);
   const token = localStorage.getItem(sessionStorageKey);
   if (token) headers.set("Authorization", `Bearer ${token}`);
