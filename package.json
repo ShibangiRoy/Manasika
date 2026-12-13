@@ -15,7 +15,8 @@
     "format": "oxfmt",
     "lint": "oxlint --deny-warnings src server shared tests scripts server.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "prebuild": "node scripts/build-atlas-index.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",
