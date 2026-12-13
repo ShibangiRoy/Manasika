@@ -33,3 +33,7 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+# Test output
+test-results/
+playwright-report/

@@ -14,7 +14,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://manasika-media-api.onrender.com; media-src 'self' blob: https://manasika-media-api.onrender.com; connect-src 'self' https://manasika-media-api.onrender.com; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.unsplash.com https://manasika-media-api.onrender.com; media-src 'self' blob: https://manasika-media-api.onrender.com; connect-src 'self' https://manasika-media-api.onrender.com; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
       - path: /*
         name: X-Frame-Options
         value: SAMEORIGIN

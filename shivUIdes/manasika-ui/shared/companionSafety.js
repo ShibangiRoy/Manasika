@@ -155,7 +155,7 @@ export function stripTrailingQuestion(text) {
     const lastBreak = value.lastIndexOf("\n");
     const lastLine = value.slice(lastBreak + 1);
     // Sentence boundary = terminal punctuation followed by whitespace and an uppercase letter / quote / Markdown marker.
-    const boundary = [...lastLine.matchAll(/[.!?…](?=\s+["“*_(\[]?[A-Z])/g)].pop();
+    const boundary = [...lastLine.matchAll(/[.!?…](?=\s+["“*_([]?[A-Z])/g)].pop();
     const keepInLine = boundary ? lastLine.slice(0, boundary.index + 1) : "";
     value = (value.slice(0, lastBreak + 1) + keepInLine).trim();
   }

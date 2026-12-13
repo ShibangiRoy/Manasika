@@ -5,8 +5,8 @@ import { crisisReply, isConcernMessage, isCrisisMessage, isMedicalRequest, isPro
 import { companionCuratedReply, companionDatasetReply, companionModelReply, companionStyleExamples, responseWithoutFollowUp } from "./companion.mjs";
 import { checkCompanionOutput, moderate } from "./guardrails.mjs";
 import { clientIp, retryAfterSeconds, takeAll } from "./rateLimit.mjs";
-import { allowedOrigins, limits, storageQuotaPerSession, storageQuotaTotal, trainingArtworkPerSession, cloudflareAccountId, cloudflareApiToken, companionGroqKey, companionModelApiUrl, creativeUploadsDir, distDir, generationLimitPerHour, imageModel, maxCreativeUploadBytes, maxImageBytes, mimeTypes, retentionDays, textProviderKey, trainingMediaDir } from "./config.mjs";
-import { creativeUploadDto, creativeUploadTypes, generateCreativeText, generateImage, mediaDto, removeExpiredMedia, storeTrainingExample, trainingEnabled } from "./creative.mjs";
+import { allowedOrigins, limits, storageQuotaPerSession, storageQuotaTotal, trainingArtworkPerSession, cloudflareAccountId, cloudflareApiToken, companionGroqKey, companionModelApiUrl, creativeUploadsDir, distDir, generationLimitPerHour, maxCreativeUploadBytes, maxImageBytes, mimeTypes, retentionDays, textProviderKey, trainingMediaDir } from "./config.mjs";
+import { creativeUploadDto, creativeUploadTypes, generateCreativeText, generateImage, mediaDto, storeTrainingExample, trainingEnabled } from "./creative.mjs";
 import { deleteTrainingExamples, insertTrainingConsent, trainingDatabase } from "./database.mjs";
 import { ensureSession, readBinary, readJson, sendJson, sessionAccount } from "./http.mjs";
 import { countTrainingArtwork, sumUploadBytesForAccount, sumUploadBytesTotal, deleteCreativeUpload, deleteMedia, getCreativeUpload, getMedia, insertCreativeInput, insertCreativeUpload, listCreativeUploads, listMedia, renameCreativeUpload } from "./queries.mjs";
@@ -21,7 +21,7 @@ const securityHeaders = {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://images.unsplash.com",
     "media-src 'self' blob:",
     "connect-src 'self'",
     "frame-src 'self'",
@@ -91,6 +91,7 @@ export async function handleRequest(req, res) {
       if (!Object.hasOwn(creativeUploadTypes, medium)) return sendJson(res, 400, { error: "Choose Art, Music, or Stories for this upload." });
       let originalName = "";
       try { originalName = decodeURIComponent(String(req.headers["x-file-name"] || "")); } catch { return sendJson(res, 400, { error: "The filename could not be read." }); }
+      // oxlint-disable-next-line no-control-regex -- stripping control characters is the point
       originalName = path.win32.basename(path.basename(originalName)).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 240);
       const extension = path.extname(originalName).slice(1).toLowerCase();
       const fileType = creativeUploadTypes[medium][extension];
@@ -155,6 +156,7 @@ export async function handleRequest(req, res) {
     if (uploadMatch && req.method === "PATCH") {
       let body;
       try { body = await readJson(req, 2_000); } catch (error) { return sendJson(res, 400, { error: error.message }); }
+      // oxlint-disable-next-line no-control-regex -- stripping control characters is the point
       const displayName = typeof body.displayName === "string" ? body.displayName.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 120) : "";
       if (!displayName) return sendJson(res, 400, { error: "Enter a name up to 120 characters." });
       const existing = getCreativeUpload.get(uploadMatch[1], accountId);

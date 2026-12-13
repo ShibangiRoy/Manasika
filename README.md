@@ -23,6 +23,7 @@ Manasika is a student wellness web app: mood check-ins, reflection, guided calm 
 - [CI and release flow](#ci-and-release-flow)
 - [Verify a deployment](#verify-a-deployment)
 - [Troubleshooting](#troubleshooting)
+- [AI safety and guardrails](#ai-safety-and-guardrails)
 - [Data, storage and privacy](#data-storage-and-privacy)
 - [Optional extras](#optional-extras)
 
@@ -127,6 +128,9 @@ npm start                    # serves dist/ and the API on http://127.0.0.1:4174
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the built `dist/` |
 | `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
+| `npm run lint` | Lint with oxlint |
+| `npm test` | Safety, guardrail and API tests (starts the API against a temporary data folder and a fake LLM) |
+| `npm run test:ui` | Browser click-through of every section (Playwright; run `npx playwright install chromium` once) |
 | `npm run server` / `npm start` | Start the API (and serve `dist/` if present) |
 | `npm run check:server` | Syntax-check `server.mjs` and every `server/*.mjs` |
 | `npm run verify:deployment` | Check a live deployment (see [below](#verify-a-deployment)) |
@@ -165,6 +169,14 @@ All API settings are environment variables. Locally they are read from `shivUIde
 | `MEDIA_RETENTION_DAYS` | No | `30` (1–90) | Generated media expiry. |
 | `MEDIA_GENERATIONS_PER_HOUR` | No | `3` (1–10) | Per-session image generation limit. |
 | `MEDIA_GLOBAL_GENERATIONS_PER_HOUR` | No | `20` (1–100) | Image generation limit across all users. |
+| `MODERATION_MODEL` | No | `meta-llama/llama-guard-4-12b` | Groq Llama Guard model that moderates Companion and Creative inputs/outputs, or `off`. If unavailable, the rule-based guardrails still apply. |
+| `TRUST_PROXY` | On Render | `false` | Use `X-Forwarded-For` for per-IP limits. Set `true` behind a reverse proxy (the Blueprint does). |
+| `GROQ_API_BASE_URL` | No | `https://api.groq.com/openai/v1` | OpenAI-compatible endpoint (used by tests with a fake server). |
+| `COMPANION_MODEL_API_TOKEN` | If the LoRA service is reachable remotely | — | Shared secret for the optional LoRA service. |
+| Rate limits | No | see `.env.example` | `COMPANION_MESSAGES_PER_HOUR` (60), `TEXT_GENERATIONS_PER_HOUR` (10), `SESSIONS_PER_IP_PER_HOUR` (20), plus per-IP and global variants. Crisis replies are never rate-limited. |
+| Storage quotas | No | 100 MB per session, 2 GB total | `STORAGE_QUOTA_MB_PER_SESSION`, `STORAGE_QUOTA_MB_TOTAL`, `TRAINING_ARTWORK_PER_SESSION` (20). |
+| `SESSION_TTL_DAYS` | No | `90` | Anonymous session lifetime; each visit renews it. |
+| `EMPTY_ACCOUNT_RETENTION_DAYS` | No | `7` | Anonymous accounts that never saved anything are removed after this. |
 
 Provider references: [Cloudflare Workers AI REST API](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) (the free tier includes a daily allowance) and [Groq OpenAI-compatible API](https://console.groq.com/docs/openai).
 
@@ -237,7 +249,7 @@ Open <http://localhost:4174>. Notes:
 - The image sets `NODE_ENV=production`, so `MEDIA_SESSION_SECRET` is required and must stay **the same across restarts**, or existing browser sessions stop working.
 - Keep the `-v ...:/app/data` volume to persist databases, images and uploads.
 - Behind a reverse proxy or on a custom domain, set `CREATIVE_MEDIA_ALLOWED_ORIGINS` to the public origin, e.g. `https://manasika.example.org`.
-- The image contains the built UI, `server.mjs`, `server/`, `literature-data/` and `training/datasets/`. The LoRA weights are not included.
+- The image contains the built UI, `server.mjs`, `server/`, `shared/`, `literature-data/`, `training/datasets/` and a prebuilt SQLite database (made at build time by `scripts/prepare-data.mjs`), so containers start in under a second. The LoRA weights are not included.
 
 This works on any container host (Fly.io, Railway, Google Cloud Run, a VPS). Cloud Run and similar hosts set `PORT` for you, and the server reads it.
 
@@ -260,9 +272,11 @@ Then add the static site's origin to `CREATIVE_MEDIA_ALLOWED_ORIGINS` on the API
 `.github/workflows/validate.yml` runs on every push and pull request to `main`:
 
 1. `npm ci`
-2. `npm run typecheck`
+2. `npm run lint` and `npm run typecheck`
 3. `npm run check:server`
 4. `npm run build`
+5. `npm test`: crisis and guardrail rules, API integration, and end-to-end guardrails against a fake LLM
+6. `npm run test:ui`: Playwright click-through of all sections, failing on runtime errors
 
 Suggested flow: work on a branch, open a PR, wait for CI to pass, then merge to `main`. Render deploys `main` automatically.
 
@@ -297,6 +311,35 @@ curl https://manasika-media-api.onrender.com/healthz    # → ok
 | Saved creations disappeared | Ephemeral storage on the free plan. Attach a disk (see above). |
 | `node:sqlite` not found | Node is older than 22. Upgrade to 22.14 or newer. |
 | `ExperimentalWarning: SQLite is an experimental feature` in logs | Expected on Node 22. Harmless. |
+| Users see "You’ve sent a lot of messages this hour" (HTTP 429) | A rate limit was reached. Raise the relevant `*_PER_HOUR` setting if real usage needs it. |
+| Fonts, images or API calls blocked in the browser console (`Content-Security-Policy`) | A new external origin needs adding to the CSP in **both** `render.yaml` (static site) and `server/routes.mjs`. If you renamed the API service, update its URL in `render.yaml`. |
+| Log says `Content moderation disabled: model ... unavailable` | The Llama Guard model name changed on Groq. Set `MODERATION_MODEL` to a current one, or `off`. Rule-based guardrails keep working. |
+
+## AI safety and guardrails
+
+Manasika is used by students who may be struggling, so every AI reply passes through layered checks. The rules live in `shared/companionSafety.js` (used by both the API and the browser fallback) and `server/guardrails.mjs`.
+
+**AI Companion pipeline** (`server/routes.mjs` → `companionReply`):
+
+1. **Crisis and medical checks first.** Messages about suicide, self-harm or harming others get a fixed reply with verified crisis lines (Tele-MANAS 14416, 988, local emergency numbers, findahelpline.com). Requests for a diagnosis or medication advice get a fixed boundary reply. These replies never go to a model and are never rate-limited.
+2. **Rate limits** per session, per IP and globally.
+3. **Input moderation** (Llama Guard, optional). It catches self-harm wording the rules missed (and answers with the crisis reply) and refuses requests unrelated to wellbeing that are unsafe.
+4. **Retrieval** from curated topics, filtered support examples and public-domain literature. Off-topic or unsafe dataset replies are skipped. Messages that look like prompt injection are answered without retrieved memory.
+5. **Generation** with a grounded system prompt: no invented facts, quotes, numbers or links; no diagnoses or medication advice. Uses a low temperature.
+6. **Output guardrails.**
+   - **Rejected outright:** quotes not found in the retrieved source (hallucinations), diagnoses, medication advice, and leaked instructions.
+   - **Removed from the reply:** links outside an allowlist and phone numbers that aren't verified crisis lines.
+   - **Trimmed:** replies cut off by the token limit end on their last complete sentence.
+   - **Moderated:** the cleaned reply goes through output moderation.
+
+   A rejected reply falls back to the vetted dataset answer.
+7. **Concerning messages** ("hopeless", "I'm a burden") always end with where to find support.
+
+**Creative Space:**
+- Prompts are checked against a local blocklist and moderation before they reach a provider. Generated lyrics and stories are moderated again and have links and numbers stripped.
+- Opt-in community examples are treated as untrusted data: they're kept out of the system prompt and filtered for instruction-like text.
+
+**What this doesn't do:** the rules and moderation reduce risk but can't guarantee safe output. Manasika is not a crisis service, and the UI says so. Add every new missed phrasing to `tests/companionSafety.test.mjs`.
 
 ## Data, storage and privacy
 
@@ -304,7 +347,7 @@ curl https://manasika-media-api.onrender.com/healthz    # → ok
 - **Anonymous sessions:** the API issues a signed, browser-scoped token. There are no user accounts.
 - **Server data:** generated images, uploads (25 MB max per file) and saved creative inputs are stored per anonymous session under the data directory. Generated media expires after `MEDIA_RETENTION_DAYS`.
 - **Opt-in example sharing:** Creative Space can share saved prompts and outputs as inspiration for other users. It is off by default. Common emails, phone numbers and links are redacted, and turning it off deletes that session's contributions.
-- **AI Companion:** urgent-risk messages and requests for diagnosis or medication advice get fixed safety responses **before** any retrieval or model call. Otherwise it retrieves from curated wellbeing topics, filtered support examples and public-domain literature, and optionally phrases the reply with Groq. This is retrieval, not fine-tuning. Chat messages are not stored.
+- **AI Companion:** see [AI safety and guardrails](#ai-safety-and-guardrails). Chat messages are not stored.
 - **Cosmic Corner** is for entertainment and reflection only, not prediction or advice. The Vedic Jupiter reference material in `public/data/datasets/cosmic_corner/` is unreviewed source material and is not connected to the UI.
 - **Date and time** come from the visitor's device clock and timezone. Location is not requested.
 

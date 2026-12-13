@@ -57,7 +57,7 @@ async function newSession() {
   return (await response.json()).token;
 }
 
-const authed = (token, init = {}) => ({ ...init, headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) } });
+const authed = (token, init = {}) => ({ ...init, headers: { Authorization: `Bearer ${token}`, ...init.headers } });
 
 async function companion(token, message) {
   const response = await fetch(`${base}/api/creative/companion-reply`, authed(token, {
