@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap");
+/* Fonts are loaded from index.html (preconnected, non-blocking) rather than @import here. */
 @import "tailwindcss";
 
 /* Styles are split by area. Order matters: later files override earlier ones, exactly as in the
