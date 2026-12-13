@@ -22,7 +22,7 @@ import { Scenario } from "./pages/Scenario";
 import { StudentLife } from "./pages/StudentLife";
 import { Support } from "./pages/Support";
 import { warmCreativeApi } from "./services/creativeMediaApi";
-import { type ActivityItem, type CommunityPost, type MoodCheckIn, type Page, type UserProfile } from "./types";
+import { type ActivityItem, type CheckInUpdate, type CommunityPost, type MoodCheckIn, type Page, type UserProfile } from "./types";
 
 export default function App() {
   const route = useRoute();
@@ -42,11 +42,19 @@ export default function App() {
   }, [activeDay, checkIns]);
   const [settings, setSettings] = useState(false);
   const logActivity = (action: string, area: string) => recordActivity(setActivity, action, area);
-  const saveCheckIn = (entry: Omit<MoodCheckIn, "id" | "date">) => {
+  /** Saves today's check-in, merging into any existing entry so a mood-only update never erases tags or notes. */
+  const saveCheckIn = (entry: CheckInUpdate) => {
     const date = todayKey();
     setCheckIns((items) => {
-      const next = items.filter((item) => item.date !== date);
-      return [...next, { ...entry, id: date, date }].sort((a, b) => a.date.localeCompare(b.date)).slice(-365);
+      const existing = items.find((item) => item.date === date);
+      const merged: MoodCheckIn = {
+        id: date,
+        date,
+        mood: entry.mood,
+        tags: entry.tags ?? existing?.tags ?? [],
+        note: entry.note ?? existing?.note ?? "",
+      };
+      return [...items.filter((item) => item.date !== date), merged].sort((a, b) => a.date.localeCompare(b.date)).slice(-365);
     });
     setMood(entry.mood);
     logActivity("Saved a mood check-in", "Mood Journey");
@@ -63,7 +71,7 @@ export default function App() {
   let content: React.ReactNode;
     switch (page) {
       case "dashboard":
-        content = <Dashboard setPage={setPage} mood={mood} setMood={(nextMood) => saveCheckIn({ mood: nextMood, tags: [], note: "" })} profile={profile} checkIns={checkIns} />;
+        content = <Dashboard setPage={setPage} mood={mood} setMood={(nextMood) => saveCheckIn({ mood: nextMood })} profile={profile} checkIns={checkIns} />;
         break;
       case "discover":
         content = <Discover setPage={setPage} />;

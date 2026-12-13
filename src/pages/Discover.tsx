@@ -22,6 +22,12 @@ export function Discover({ setPage }: { setPage: (p: Page) => void }) {
   const article = articles.find((item) => item.id === topicId) ?? null;
   const shown = searchArticles(search, category);
 
+  // Opening an article by link (e.g. from My Space) counts as starting it, too.
+  useEffect(() => {
+    if (!topicId || !articles.some((item) => item.id === topicId)) return;
+    setProgress((current) => (current[topicId] ? current : { ...current, [topicId]: { openedAt: new Date().toISOString() } }));
+  }, [topicId, setProgress]);
+
   // Follow Back/Forward between the list and an article.
   useEffect(() => {
     const sync = () => setTopicId(topicFromUrl());

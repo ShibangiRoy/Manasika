@@ -1,9 +1,10 @@
+import { useFeedback } from "../components/Feedback";
 import { useState } from "react";
 import { Icon } from "../components/Icon";
 import { Button, MoodPicker, PageHeader, Tag } from "../components/ui";
 import { emotionTags, moods } from "../data/content";
 import { useCurrentTime } from "../lib/dates";
-import { type MoodCheckIn } from "../types";
+import { type CheckInUpdate, type MoodCheckIn } from "../types";
 
 export function MoodJourney({
   mood,
@@ -14,12 +15,13 @@ export function MoodJourney({
   mood: number | null;
   setMood: (n: number | null) => void;
   checkIns: MoodCheckIn[];
-  onSave: (entry: Omit<MoodCheckIn, "id" | "date">) => void;
+  onSave: (entry: CheckInUpdate) => void;
 }) {
   const now = useCurrentTime();
   const [tags, setTags] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [saved, setSaved] = useState(false);
+  const { toast } = useFeedback();
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const monthDate = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -83,12 +85,23 @@ export function MoodJourney({
               <textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="What might be contributing to this feeling?" />
             </label>
             <div className="checkin-actions">
-              <button className="text-btn" onClick={() => { if (mood !== null) onSave({ mood, tags: [], note: "" }); setSaved(true); }}>
-                Skip details
+              <button className="text-btn" disabled={mood === null} onClick={() => {
+                if (mood === null) return;
+                onSave({ mood });
+                setSaved(true);
+                toast({ message: "Mood saved for today." });
+              }}>
+                Save mood only
               </button>
-              <Button onClick={() => { if (mood !== null) onSave({ mood, tags, note }); setSaved(true); }}>
+              <Button disabled={mood === null} onClick={() => {
+                if (mood === null) return;
+                onSave({ mood, tags, note });
+                setSaved(true);
+                toast({ message: "Today’s check-in is saved." });
+              }}>
                 {saved ? "Saved" : "Save today’s check-in"}
               </Button>
+              {mood === null && <small className="checkin-hint">Choose how you’re feeling to save.</small>}
             </div>
           </div>
         )}
