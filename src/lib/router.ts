@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { type Page } from "../types";
 
 /** Every page's URL and document title. Paths are relative to the app's base URL. */
@@ -63,14 +64,32 @@ function currentRoute(): Route {
   return { page: pageFromPath(window.location.pathname), path: window.location.pathname };
 }
 
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/**
+ * Applies a route change, animated with the View Transitions API where supported.
+ * flushSync makes React render the new page inside the transition callback, so the
+ * browser can snapshot old and new states.
+ */
+function publish(route: Route) {
+  const apply = () => listeners.forEach((listener) => listener(route));
+  const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
+  if (doc.startViewTransition && !reducedMotion() && document.visibilityState === "visible") {
+    doc.startViewTransition(() => flushSync(apply));
+  } else {
+    apply();
+  }
+}
+
+// One listener for browser Back/Forward, however many components use the route.
+if (typeof window !== "undefined") window.addEventListener("popstate", () => publish(currentRoute()));
+
 /** Navigates to a page, adding a history entry (or replacing the current one). */
 export function navigate(page: Page, { replace = false } = {}) {
   const href = hrefFor(page);
-  if (window.location.pathname !== href) {
-    window.history[replace ? "replaceState" : "pushState"]({ page }, "", href);
-  }
-  const route = currentRoute();
-  listeners.forEach((listener) => listener(route));
+  if (window.location.pathname === href) return;
+  window.history[replace ? "replaceState" : "pushState"]({ page }, "", href);
+  publish(currentRoute());
 }
 
 /** The current route; re-renders on navigate() and on browser Back/Forward. */
@@ -78,12 +97,9 @@ export function useRoute() {
   const [route, setRoute] = useState<Route>(currentRoute);
   useEffect(() => {
     const onChange: Listener = (next) => setRoute(next);
-    const onPop = () => onChange(currentRoute());
     listeners.add(onChange);
-    window.addEventListener("popstate", onPop);
     return () => {
       listeners.delete(onChange);
-      window.removeEventListener("popstate", onPop);
     };
   }, []);
   useEffect(() => {
