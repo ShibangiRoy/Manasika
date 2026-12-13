@@ -137,6 +137,8 @@ npm start                    # serves dist/ and the API on http://127.0.0.1:4174
 | `npm run verify:deployment` | Check a live deployment (see [below](#verify-a-deployment)) |
 | `npm run format` | Format with oxfmt |
 
+**Changing dependencies:** update both lockfiles: `npm install <pkg>` and then `pnpm install --lockfile-only`. Render installs with pnpm when `pnpm-lock.yaml` exists, and CI fails if either lockfile is out of date.
+
 ## Configuration
 
 All API settings are environment variables. Locally they are read from `.env` in the repository root; on Render, set them on the service. `.env.example` lists all of them.
