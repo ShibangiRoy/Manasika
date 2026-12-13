@@ -42,7 +42,7 @@ async function enterApp(page) {
 
 async function openSection(page, label, isMobile) {
   if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await page.locator(".side-nav button", { hasText: label }).first().click();
+  await page.locator(".side-nav a", { hasText: label }).first().click();
 }
 
 test("landing, onboarding and contact render", async ({ page }) => {
@@ -92,4 +92,30 @@ test("AI Companion answers a crisis message with crisis resources", async ({ pag
   await input.fill("I'm going to jump off the bridge");
   await input.press("Enter");
   await expect(page.locator(".companion-page")).toContainText("14416", { timeout: 30_000 });
+});
+
+test("every section has a URL; Back, refresh and deep links work", async ({ page, isMobile }) => {
+  await enterApp(page);
+  await expect(page).toHaveURL(/\/space$/);
+  await openSection(page, "Discover", isMobile);
+  await expect(page).toHaveURL(/\/discover$/);
+  await expect(page).toHaveTitle(/Discover/);
+  await openSection(page, "My Growth", isMobile);
+  await expect(page).toHaveURL(/\/growth$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/discover$/);
+  await expect(page.locator("h1").first()).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL(/\/discover$/);
+  await expect(page.locator(".side-nav a[aria-current=page]")).toHaveCount(1);
+  await page.goto("/cosmic/tarot");
+  await expect(page.locator(".cosmic-subpage")).toBeVisible();
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { name: "This page drifted away" })).toBeVisible();
+});
+
+test("navigation moves focus to the new page heading", async ({ page, isMobile }) => {
+  await enterApp(page);
+  await openSection(page, "Peace Corner", isMobile);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("H1");
 });

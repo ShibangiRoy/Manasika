@@ -227,7 +227,9 @@
     grid-template-columns: repeat(5, 1fr);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .bottom-nav button {
+  .bottom-nav button,
+  .bottom-nav a {
+    text-decoration: none;
     border: 0;
     background: transparent;
     display: flex;
@@ -238,7 +240,7 @@
     font-size: 7px;
     color: var(--ink-soft);
   }
-  .bottom-nav button.active {
+  .bottom-nav a.active {
     color: var(--lavender-deep);
   }
   .page {

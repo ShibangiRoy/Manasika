@@ -27,7 +27,9 @@
   padding: 7px 0;
   scrollbar-width: none;
 }
-.side-nav button {
+.side-nav a {
+  text-decoration: none;
+  box-sizing: border-box;
   width: 100%;
   border: 0;
   background: transparent;
@@ -44,11 +46,11 @@
   margin-bottom: 2px;
   transition: 0.2s;
 }
-.side-nav button:hover {
+.side-nav a:hover {
   background: var(--warm);
   color: var(--ink);
 }
-.side-nav button.active {
+.side-nav a.active {
   background: var(--lavender-pale);
   color: #5b496f;
   box-shadow: inset 3px 0 #8d79ad;
