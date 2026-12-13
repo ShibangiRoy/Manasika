@@ -6,6 +6,7 @@ Thumbs.db
 
 # Dependencies, build output and local secrets
 node_modules/
+node_modules
 dist/
 build/
 .cache/

@@ -39,64 +39,6 @@ export const emotionTags = [
   "Hopeful",
 ];
 
-export const topics = [
-  {
-    title: "Attachment Theory",
-    text: "Explore how early bonds may shape the ways we seek closeness and safety.",
-    time: "8 min",
-    icon: "heart" as IconName,
-    category: "Relationships",
-  },
-  {
-    title: "People-Pleasing",
-    text: "Understand why saying yes can feel safer than expressing what you need.",
-    time: "6 min",
-    icon: "leaf" as IconName,
-    category: "Self-awareness",
-  },
-  {
-    title: "Emotional Boundaries",
-    text: "Learn gentle ways to protect your energy while staying connected.",
-    time: "7 min",
-    icon: "spark" as IconName,
-    category: "Relationships",
-  },
-  {
-    title: "Emotional Regulation",
-    text: "Practical ways to make space for a feeling before choosing your next step.",
-    time: "9 min",
-    icon: "mood" as IconName,
-    category: "Wellbeing",
-  },
-  {
-    title: "Learned Helplessness",
-    text: "Why repeated setbacks can make change feel impossible—and how agency returns.",
-    time: "10 min",
-    icon: "growth" as IconName,
-    category: "Self-awareness",
-  },
-  {
-    title: "Hypervigilance",
-    text: "A gentle guide to understanding why your mind may stay alert for danger.",
-    time: "7 min",
-    icon: "moon" as IconName,
-    category: "Wellbeing",
-  },
-  {
-    title: "Childhood Conditioning",
-    text: "Notice inherited rules and decide which ones still belong in your life.",
-    time: "11 min",
-    icon: "book" as IconName,
-    category: "Self-awareness",
-  },
-  {
-    title: "Self-Esteem",
-    text: "Build a kinder inner relationship that is not dependent on achievement.",
-    time: "8 min",
-    icon: "heart" as IconName,
-    category: "Growth",
-  },
-];
 
 export const communityGroups = [
   { id: "quiet-study", name: "Quiet Study Circle", text: "Gentle study check-ins and kinder plans.", tags: ["Learning", "Quiet time", "Academic pressure"], icon: "student" as IconName },
