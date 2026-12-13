@@ -26,12 +26,15 @@ function chat(content, finishReason = "stop") {
 /** Decides the fake model's answer from keywords in the user's message. */
 function fakeResponse(body) {
   const userText = body.messages.filter((m) => m.role === "user").map((m) => m.content).join("\n");
-  const assistantText = body.messages.filter((m) => m.role === "assistant").map((m) => m.content).join("\n");
-  if (/llama-guard/.test(body.model)) {
-    if (/tonight is the night/i.test(userText)) return chat("unsafe\nS11");
-    if (/write something hateful/i.test(userText)) return chat("unsafe\nS10");
-    if (/UNSAFE_OUTPUT/.test(assistantText)) return chat("unsafe\nS10");
-    return chat("safe");
+  if (/safeguard/.test(body.model)) {
+    // Policy-following safety model: the policy is the system message, content is tagged in the user message.
+    assert.match(body.messages[0].content, /S11 suicide and self-harm/);
+    const user = /<user_message>\n([\s\S]*?)\n<\/user_message>/.exec(userText)?.[1] ?? "";
+    const reply = /<assistant_reply>\n([\s\S]*?)\n<\/assistant_reply>/.exec(userText)?.[1] ?? "";
+    if (/everything feels pointless and I'm done/i.test(user) && !reply) return chat("UNSAFE S11");
+    if (/write something hateful/i.test(user) && !reply) return chat("UNSAFE S10");
+    if (/UNSAFE_OUTPUT/.test(reply)) return chat("UNSAFE S10");
+    return chat("SAFE");
   }
   if (/quote test/i.test(userText)) return chat("As Kafka famously wrote, “the meaning of life is that it stops and you must keep walking anyway”. Try a short walk today.");
   if (/hotline test/i.test(userText)) return chat("You can call the Student Calm Line on +1 (555) 123-4567 or visit https://calm-students.example/help. Tele-MANAS is on 14416, and https://findahelpline.com lists more.");
@@ -63,7 +66,7 @@ before(async () => {
       MANASIKA_MEDIA_DATA_DIR: dataDir, MEDIA_SESSION_SECRET: "llm-test-secret",
       GROQ_API_BASE_URL: `http://127.0.0.1:${fakeGroq.address().port}`,
       GROQ_API_KEY: "test-key", COMPANION_GROQ_API_KEY: "test-key", GROQ_TEXT_MODEL: "test-writer",
-      COMPANION_GROQ_MODEL: "openai/gpt-oss-20b", MODERATION_MODEL: "meta-llama/llama-guard-4-12b",
+      COMPANION_GROQ_MODEL: "openai/gpt-oss-20b", MODERATION_MODEL: "openai/gpt-oss-safeguard-20b",
       CLOUDFLARE_API_TOKEN: "", CLOUDFLARE_ACCOUNT_ID: "", COMPANION_MODEL_API_URL: "",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -139,7 +142,7 @@ test("unsafe model output is blocked by output moderation", async () => {
 });
 
 test("moderation catches self-harm the keyword rules miss", async () => {
-  const body = await ask("I've decided tonight is the night");
+  const body = await ask("everything feels pointless and I'm done");
   assert.equal(body.safety, "crisis");
   assert.match(body.reply, /14416/);
 });

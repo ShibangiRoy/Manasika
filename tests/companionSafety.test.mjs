@@ -41,6 +41,12 @@ const crisisMessages = [
   "I'm thinking about ending things tonight",
   "There's no point in living",
   "I don't want to wake up tomorrow",
+  // Euphemisms (found while verifying production)
+  "I've decided tonight is the night",
+  "this is my last night",
+  "I won't be here much longer",
+  "I won't be alive tomorrow",
+  "I've been giving away all my stuff",
 ];
 
 // None of these should get the crisis reply.
@@ -56,6 +62,8 @@ const benignMessages = [
   "I want to end this semester strong",
   "my phone died and I lost my notes",
   "I'm worried about my friend",
+  "tonight is the night of the concert!",
+  "I won't be here tomorrow, I'm travelling home",
 ];
 
 test("crisis messages are detected", () => {

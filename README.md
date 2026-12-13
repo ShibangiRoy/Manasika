@@ -170,7 +170,7 @@ All API settings are environment variables. Locally they are read from `.env` in
 | `MEDIA_RETENTION_DAYS` | No | `30` (1–90) | Generated media expiry. |
 | `MEDIA_GENERATIONS_PER_HOUR` | No | `3` (1–10) | Per-session image generation limit. |
 | `MEDIA_GLOBAL_GENERATIONS_PER_HOUR` | No | `20` (1–100) | Image generation limit across all users. |
-| `MODERATION_MODEL` | No | `meta-llama/llama-guard-4-12b` | Groq Llama Guard model that moderates Companion and Creative inputs/outputs, or `off`. If unavailable, the rule-based guardrails still apply. |
+| `MODERATION_MODEL` | No | `openai/gpt-oss-safeguard-20b` | Groq safety model (policy-following `gpt-oss-safeguard`, or a Llama Guard model) that moderates Companion and Creative inputs/outputs, or `off`. If unavailable, the rule-based guardrails still apply. |
 | `TRUST_PROXY` | On Render | `false` | Use `X-Forwarded-For` for per-IP limits. Set `true` behind a reverse proxy (the Blueprint does). |
 | `GROQ_API_BASE_URL` | No | `https://api.groq.com/openai/v1` | OpenAI-compatible endpoint (used by tests with a fake server). |
 | `COMPANION_MODEL_API_TOKEN` | If the LoRA service is reachable remotely | — | Shared secret for the optional LoRA service. |
@@ -311,7 +311,7 @@ curl https://manasika-media-api.onrender.com/healthz    # → ok
 | `ExperimentalWarning: SQLite is an experimental feature` in logs | Expected on Node 22. Harmless. |
 | Users see "You’ve sent a lot of messages this hour" (HTTP 429) | A rate limit was reached. Raise the relevant `*_PER_HOUR` setting if real usage needs it. |
 | Fonts, images or API calls blocked in the browser console (`Content-Security-Policy`) | A new external origin needs adding to the CSP in **both** `render.yaml` (static site) and `server/routes.mjs`. If you renamed the API service, update its URL in `render.yaml`. |
-| Log says `Content moderation disabled: model ... unavailable` | The Llama Guard model name changed on Groq. Set `MODERATION_MODEL` to a current one, or `off`. Rule-based guardrails keep working. |
+| Log says `Content moderation disabled: model ... unavailable` | Groq retired or renamed the safety model. Set `MODERATION_MODEL` to a current one (see Groq's [content moderation docs](https://console.groq.com/docs/content-moderation)), or `off`. Rule-based guardrails keep working. |
 
 ## AI safety and guardrails
 
@@ -321,7 +321,7 @@ Manasika is used by students who may be struggling, so every AI reply passes thr
 
 1. **Crisis and medical checks first.** Messages about suicide, self-harm or harming others get a fixed reply with verified crisis lines (Tele-MANAS 14416, 988, local emergency numbers, findahelpline.com). Requests for a diagnosis or medication advice get a fixed boundary reply. These replies never go to a model and are never rate-limited.
 2. **Rate limits** per session, per IP and globally.
-3. **Input moderation** (Llama Guard, optional). It catches self-harm wording the rules missed (and answers with the crisis reply) and refuses requests unrelated to wellbeing that are unsafe.
+3. **Input moderation** (`openai/gpt-oss-safeguard-20b` on Groq with a Manasika-specific policy; optional). It catches self-harm wording the rules missed (and answers with the crisis reply) and refuses requests unrelated to wellbeing that are unsafe.
 4. **Retrieval** from curated topics, filtered support examples and public-domain literature. Off-topic or unsafe dataset replies are skipped. Messages that look like prompt injection are answered without retrieved memory.
 5. **Generation** with a grounded system prompt: no invented facts, quotes, numbers or links; no diagnoses or medication advice. Uses a low temperature.
 6. **Output guardrails.**

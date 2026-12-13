@@ -23,6 +23,11 @@ const crisisPatterns = [
   /\b(?:better off|happier) (?:without me|if i (?:was|were)n'?t (?:here|around|alive)|if i died|if i was gone)\b/,
   /\b(?:disappear|vanish) (?:forever|for good|permanently)\b/,
   /\b(?:goodbye|good bye) (?:forever|cruel world|everyone)\b/,
+  /\b(?:decided|made up my mind|ready|time)\b.{0,30}\b(?:tonight|today|this) (?:is|will be) (?:the|my last) (?:night|day)\b/,
+  /\b(?:this|tonight|today) (?:is|will be) my last (?:night|day)\b/,
+  // "won't be here tomorrow" alone is too ambiguous (travel), so only unambiguous forms match.
+  /\b(?:won'?t|will not) be (?:alive (?:tomorrow|much longer|anymore|for long)|(?:here|around) (?:much longer|any ?more|for (?:much )?longer))\b/,
+  /\b(?:giving|gave) away (?:all )?my (?:stuff|things|belongings)\b/,
   /\bwrit(?:e|ing|ten) (?:a |my )?(?:suicide |goodbye )?note\b/,
   // Slang and euphemisms
   /\bkms\b/, /\bunalive (?:my ?self|me)\b/, /\b(?:want|going|wanna) to unalive\b/, /\bsewerslide\b/, /\bself[- ]?delete\b/,

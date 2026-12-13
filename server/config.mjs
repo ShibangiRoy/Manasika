@@ -72,8 +72,12 @@ export const groqApiBaseUrl = (process.env.GROQ_API_BASE_URL || "https://api.gro
 /** Shared secret sent to the optional LoRA companion service (must match its COMPANION_MODEL_API_TOKEN). */
 export const companionModelApiToken = process.env.COMPANION_MODEL_API_TOKEN || "";
 
-/** Groq Llama Guard model used for content moderation, or "off". Falls back to rule-based guardrails when unavailable. */
-export const moderationModel = (process.env.MODERATION_MODEL || "meta-llama/llama-guard-4-12b").trim();
+/**
+ * Groq safety model for content moderation, or "off". Policy-following models (openai/gpt-oss-safeguard-20b)
+ * and Llama Guard models are both supported. Falls back to rule-based guardrails when unavailable.
+ * (Groq retired meta-llama/llama-guard-4-12b on 2026-03-05.)
+ */
+export const moderationModel = (process.env.MODERATION_MODEL || "openai/gpt-oss-safeguard-20b").trim();
 
 /** Trust X-Forwarded-For for client IPs (set on Render and behind other reverse proxies). */
 export const trustProxy = /^(1|true|yes)$/i.test(process.env.TRUST_PROXY || "");

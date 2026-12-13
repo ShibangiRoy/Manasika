@@ -60,7 +60,7 @@ services:
       - key: TRUST_PROXY
         value: "true"
       - key: MODERATION_MODEL
-        value: meta-llama/llama-guard-4-12b
+        value: openai/gpt-oss-safeguard-20b
       - key: CLOUDFLARE_ACCOUNT_ID
         sync: false
       - key: CLOUDFLARE_API_TOKEN
