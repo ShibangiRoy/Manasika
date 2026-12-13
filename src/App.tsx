@@ -59,10 +59,8 @@ export default function App() {
     setMood(entry.mood);
     logActivity("Saved a mood check-in", "Mood Journey");
   };
-  const setPage = (p: Page) => {
-    if (p !== page) logActivity("Opened a section", p);
-    navigate(p);
-  };
+  // Navigation isn't logged as activity: My Growth shows meaningful moments, not clicks.
+  const setPage = (p: Page) => navigate(p);
   const finishOnboarding = (nextProfile: UserProfile) => {
     setProfile(nextProfile);
     logActivity("Completed preferences", "Onboarding");

@@ -183,3 +183,21 @@
   color: var(--ink-soft);
   margin-top: 3px;
 }
+
+/* Focus timer (replaces the decorative break-reminder toggle) */
+.focus-timer { display: grid; gap: 12px; margin-top: 18px; padding: 18px; border-radius: var(--radius-md); background: var(--lavender-pale); transition: background-color 0.4s ease; }
+.focus-timer.mode-break { background: var(--sage-pale); }
+.focus-timer-head { display: flex; gap: 12px; align-items: flex-start; }
+.focus-timer-head b { font-size: 14px; }
+.focus-timer-head p { margin: 2px 0 0; color: var(--ink-soft); font-size: 12px; }
+.focus-timer-clock { font-family: "DM Serif Display", serif; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.focus-timer-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.7); overflow: hidden; }
+.focus-timer-bar i { display: block; height: 100%; background: var(--lavender-deep); transition: width 0.25s linear; }
+.mode-break .focus-timer-bar i { background: var(--sage-deep); }
+.focus-timer-actions, .focus-timer-options { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.focus-timer-options > span { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+.switch-row { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12px; font-weight: 700; cursor: pointer; }
+.switch-row input { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: #d8d3dd; position: relative; cursor: pointer; transition: background-color 0.2s ease; }
+.switch-row input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: white; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); transition: transform 0.2s ease; }
+.switch-row input:checked { background: var(--sage-deep); }
+.switch-row input:checked::after { transform: translateX(16px); }

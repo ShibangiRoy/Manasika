@@ -4,13 +4,15 @@ import { Icon } from "../components/Icon";
 import { Button, Kicker, Modal, PageHeader } from "../components/ui";
 import { formatLocalDate, useCurrentTime } from "../lib/dates";
 import { useSavedState } from "../lib/storage";
+import { buildMilestones, type Goal } from "../lib/milestones";
+import { READING_PROGRESS_KEY, type ReadingProgress } from "./Discover";
 import { type ActivityItem, type IconName, type MoodCheckIn, type ReflectionEntry } from "../types";
 
 export function Growth({ checkIns, activity }: { checkIns: MoodCheckIn[]; activity: ActivityItem[] }) {
   const { toast } = useFeedback();
   const now = useCurrentTime();
   const [goalOpen, setGoalOpen] = useState(false);
-  const [goals, setGoals] = useSavedState("manasika.growth.goals.v1", [
+  const [goals, setGoals] = useSavedState<Goal[]>("manasika.growth.goals.v1", [
     { id: "goal-boundary", text: "Pause before saying yes", done: false },
     { id: "goal-rest", text: "End study by 10:30 PM", done: false },
   ]);
@@ -20,7 +22,22 @@ export function Growth({ checkIns, activity }: { checkIns: MoodCheckIn[]; activi
   const weeklyCheckIns = checkIns.filter((item) => new Date(`${item.date}T00:00:00`).getTime() >= weekAgo).length;
   const weeklyReflections = reflections.filter((item) => new Date(item.date).getTime() >= weekAgo).length;
   const weeklyMoments = weeklyCheckIns + weeklyReflections;
-  const areasExplored = new Set(activity.filter((item) => item.action === "Opened a section").map((item) => item.area)).size;
+  const [progress] = useSavedState<ReadingProgress>(READING_PROGRESS_KEY, {});
+  const articlesRead = Object.values(progress).filter((item) => item.readAt).length;
+  const goalsCompleted = goals.filter((goal) => goal.done).length;
+  const milestones = buildMilestones({ checkIns, reflections, goals, progress, activity });
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
+  const toggleGoal = (goal: Goal) => setGoals((items) => items.map((item) => item.id === goal.id ? { ...item, done: !item.done, completedAt: item.done ? undefined : new Date().toISOString() } : item));
+  const saveEdit = (goal: Goal) => {
+    if (editText.trim()) setGoals((items) => items.map((item) => item.id === goal.id ? { ...item, text: editText.trim() } : item));
+    setEditing(null);
+  };
+  const removeGoal = (goal: Goal) => {
+    const position = goals.findIndex((item) => item.id === goal.id);
+    setGoals((items) => items.filter((item) => item.id !== goal.id));
+    toast({ tone: "info", message: `Removed “${goal.text}”.`, action: { label: "Undo", onClick: () => setGoals((items) => [...items.slice(0, position), goal, ...items.slice(position)]) } });
+  };
   return (
     <div className="page">
       <PageHeader
@@ -56,9 +73,9 @@ export function Growth({ checkIns, activity }: { checkIns: MoodCheckIn[]; activi
       <div className="stats-grid">
         {[
           ["journal", String(reflections.length), "Reflections written"],
-          ["book", String(activity.filter((item) => item.area === "discover").length), "Discover visits"],
+          ["book", String(articlesRead), "Articles read"],
           ["mood", String(checkIns.length), "Mood check-ins"],
-          ["spark", String(areasExplored), "Sections explored"],
+          ["check", String(goalsCompleted), "Goals completed"],
         ].map((x) => (
           <article key={x[2]}>
             <Icon name={x[0] as IconName} />
@@ -78,15 +95,29 @@ export function Growth({ checkIns, activity }: { checkIns: MoodCheckIn[]; activi
           <div className="goal-list">
             {goals.map((goal) => (
               <article key={goal.id} className={goal.done ? "completed" : ""}>
-                <button aria-label={goal.done ? "Mark goal in progress" : "Complete goal"} aria-pressed={goal.done} onClick={() => setGoals((items) => items.map((item) => item.id === goal.id ? { ...item, done: !item.done } : item))}>
+                <button aria-label={goal.done ? "Mark goal in progress" : "Complete goal"} aria-pressed={goal.done} onClick={() => toggleGoal(goal)}>
                   <Icon name="check" />
                 </button>
                 <div>
-                  <h3>{goal.text}</h3>
-                  <p>{goal.done ? "Completed · choose your next gentle step" : "In progress · take it at your own pace"}</p>
+                  {editing === goal.id ? (
+                    <form className="goal-edit" onSubmit={(event) => { event.preventDefault(); saveEdit(goal); }}>
+                      <label className="visually-hidden" htmlFor={`goal-${goal.id}`}>Edit goal</label>
+                      <input id={`goal-${goal.id}`} value={editText} autoFocus onChange={(event) => setEditText(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setEditing(null); }} />
+                      <button type="submit">Save</button>
+                    </form>
+                  ) : (
+                    <h3>{goal.text}</h3>
+                  )}
+                  <p>{goal.done ? `Completed${goal.completedAt ? ` ${formatLocalDate(goal.completedAt)}` : ""} · choose your next gentle step` : "In progress · take it at your own pace"}</p>
                   <span>
                     <i style={{ width: goal.done ? "100%" : "0%" }} />
                   </span>
+                  {editing !== goal.id && (
+                    <div className="goal-actions">
+                      <button type="button" onClick={() => { setEditing(goal.id); setEditText(goal.text); }}><Icon name="edit" size={14} /> Edit</button>
+                      <button type="button" onClick={() => removeGoal(goal)}><Icon name="trash" size={14} /> Remove</button>
+                    </div>
+                  )}
                 </div>
               </article>
             ))}
@@ -100,17 +131,19 @@ export function Growth({ checkIns, activity }: { checkIns: MoodCheckIn[]; activi
             </div>
           </div>
           <div className="milestone-list">
-            {activity.slice(0, 3).map((item) => <article key={item.id}>
-              <span>
-                <Icon name="leaf" />
-              </span>
-              <div>
-                <small>{formatLocalDate(item.date, { dateStyle: "medium", timeStyle: "short" })}</small>
-                <h3>{item.action}</h3>
-                <p>{item.area} · recorded on this device</p>
-              </div>
-            </article>)}
-            {activity.length === 0 && <p>Your saved moments will appear here.</p>}
+            {milestones.slice(0, 5).map((item) => (
+              <article key={item.id}>
+                <span>
+                  <Icon name={item.icon} />
+                </span>
+                <div>
+                  <small>{formatLocalDate(item.date, { dateStyle: "medium" })}</small>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </div>
+              </article>
+            ))}
+            {milestones.length === 0 && <p>Your milestones will appear here — your first check-in, reflection or finished goal.</p>}
           </div>
         </section>
       </div>

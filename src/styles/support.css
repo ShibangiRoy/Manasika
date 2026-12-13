@@ -148,3 +148,11 @@
   color: var(--lavender-deep);
   font-weight: 700;
 }
+
+/* "Plan what to say" builder */
+.support-script { display: grid; gap: 16px; }
+.support-script fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.support-script legend { font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+.support-script-preview { padding: 14px 16px; border-radius: var(--radius-sm); background: var(--lavender-pale); }
+.support-script-preview small { color: var(--lavender-deep); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; }
+.support-script-preview p { margin: 6px 0 0; line-height: 1.6; }
