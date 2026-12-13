@@ -176,6 +176,27 @@ export async function downloadCreativeFile(id: string) {
   return response.blob();
 }
 
+/**
+ * Loads a saved image from the archive. The file endpoint needs the session token, which an
+ * <img src> cannot send, so the image is fetched here and shown from a temporary blob: URL.
+ * The caller must release the URL with URL.revokeObjectURL when done.
+ */
+export async function loadCreativeMediaObjectUrl(path: string, retried = false): Promise<string> {
+  await startCreativeSession();
+  const headers = new Headers();
+  const token = localStorage.getItem(sessionStorageKey);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`${apiBase}${path}`, { headers, credentials: apiBase ? "omit" : "same-origin" });
+  if (response.status === 401 && !retried) {
+    sessionPromise = null;
+    return loadCreativeMediaObjectUrl(path, true);
+  }
+  if (!response.ok) throw new Error(`Saved image could not be loaded (${response.status}).`);
+  const blob = await response.blob();
+  if (!blob.type.startsWith("image/")) throw new Error("Saved image has an unexpected format.");
+  return URL.createObjectURL(blob);
+}
+
 export function generateCreativeImage(prompt: string) {
   return apiRequest<CreativeMediaItem>("/api/creative/generate", {
     method: "POST",

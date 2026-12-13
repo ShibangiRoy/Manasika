@@ -3,6 +3,7 @@ import { Icon } from "../../components/Icon";
 import { Button, Kicker, PageHeader } from "../../components/ui";
 import { getCreativePrompt, saveCreativeOutput } from "../../services/creativeDataset";
 import { type CreativeMediaItem, type CreativeUpload, type CreativeUploadMedium, deleteCreativeFile, deleteCreativeMedia, downloadCreativeFile, generateCreativeImage, generateCreativeText as requestCreativeText, getCreativeMediaStatus, getCreativeTrainingConsent, listCreativeMedia, listCreativeUploads, renameCreativeFile, saveCreativeInput, saveTrainingArtwork, setCreativeTrainingConsent, startCreativeSession, uploadCreativeFile } from "../../services/creativeMediaApi";
+import { ArchivedImage } from "./ArchivedImage";
 import { CreativeLibrary } from "./CreativeLibrary";
 
 export function Creative() {
@@ -353,7 +354,7 @@ export function Creative() {
             <div className="creative-media-grid">
               {mediaItems.map((item) => (
                 <article className="creative-media-card" key={item.id}>
-                  <img src={item.url} alt={`Generated artwork: ${item.prompt.slice(0, 120)}`} loading="lazy" />
+                  <ArchivedImage path={item.url} alt={`Generated artwork: ${item.prompt.slice(0, 120)}`} />
                   <div>
                     <small>{new Date(item.createdAt).toLocaleString()} · {item.model}</small>
                     <p>{item.prompt}</p>

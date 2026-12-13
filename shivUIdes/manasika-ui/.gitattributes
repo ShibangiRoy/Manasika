@@ -148,3 +148,17 @@ literature-data/*.gz -filter -diff -merge -text
 *.stl                filter=lfs diff=lfs merge=lfs -text
 *.nc                 filter=lfs diff=lfs merge=lfs -text
 *.mat                filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Web assets ship inside the build, which Render and most CI hosts make WITHOUT
+# fetching LFS objects. An LFS-tracked image would deploy as a 130-byte text
+# pointer and render as a broken image, so app images are always stored as
+# regular Git files. These rules come last so they override the LFS rules above.
+# ---------------------------------------------------------------------------
+src/assets/**                -filter -diff -merge -text
+public/**/*.png              -filter -diff -merge -text
+public/**/*.jpg              -filter -diff -merge -text
+public/**/*.jpeg             -filter -diff -merge -text
+public/**/*.gif              -filter -diff -merge -text
+public/**/*.webp             -filter -diff -merge -text
+public/**/*.ico              -filter -diff -merge -text

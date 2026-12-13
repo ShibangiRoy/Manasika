@@ -2833,6 +2833,15 @@
   object-fit: cover;
   background: var(--warm);
 }
+.creative-media-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--warm);
+  color: var(--muted, #6b6b6b);
+  font-size: 0.85rem;
+}
 .creative-media-card > div {
   padding: 12px;
 }
