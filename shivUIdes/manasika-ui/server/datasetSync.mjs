@@ -4,13 +4,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createGunzip } from "node:zlib";
 import { appRoot, distDir } from "./config.mjs";
+import { creativeDatasetFiles } from "../shared/creativeDatasets.js";
 import { database } from "./database.mjs";
 
-const creativeDatasetFiles = [
-  { key: "creative_story_narratives", medium: "image", file: "creative_story_narratives.json" },
-  { key: "image_gen_data_engineering", medium: "music", file: "image_gen_data_engineering.json" },
-  { key: "lyric_generation_prompts", medium: "story", file: "lyric_generation_prompts.json" },
-];
 
 export async function syncCreativeDatasetFiles() {
   const insert = database.prepare(`INSERT INTO creative_dataset_records(dataset_key, record_id, medium, prompt, completion)
@@ -25,7 +21,8 @@ export async function syncCreativeDatasetFiles() {
       console.warn(`Creative dataset ${source.file} is unavailable; retaining the current database copy.`);
       continue;
     }
-    const sha256 = createHash("sha256").update(raw).digest("hex");
+    // The section is part of the hash so a mapping change re-imports the records.
+    const sha256 = createHash("sha256").update(source.medium).update("\0").update(raw).digest("hex");
     const current = database.prepare("SELECT sha256 FROM creative_dataset_meta WHERE dataset_key = ?").get(source.key);
     if (current?.sha256 === sha256) continue;
     let rows;

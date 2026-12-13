@@ -66,7 +66,7 @@ export function MaximalAstrologyGraph({ setPage }: { setPage: (p: Page) => void 
   return <CosmicSubPage setPage={setPage} title="Maximal planetary scope" subtitle="A wide, interactive planetary knowledge universe with linked traditions, concepts, and source records.">
     <GraphScopeTabs current="maximal" setPage={setPage}/>
     <section className="cosmic-graph-panel cosmic-maximal-frame-panel">
-      <iframe className="cosmic-maximal-frame" title="Maximal planetary scope knowledge graph" src={graphUrl} loading="lazy" allow="fullscreen" />
+      <iframe className="cosmic-maximal-frame" title="Maximal planetary scope knowledge graph" src={graphUrl} loading="lazy" allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" />
     </section>
   </CosmicSubPage>;
 }

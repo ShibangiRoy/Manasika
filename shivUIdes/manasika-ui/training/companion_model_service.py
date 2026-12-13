@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import hmac
 import os
 import re
 from pathlib import Path
 
 import torch
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from peft import PeftModel
 from pydantic import BaseModel, Field
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
 BASE_MODEL = os.getenv("COMPANION_BASE_MODEL", "HuggingFaceTB/SmolLM2-135M-Instruct")
+# Shared secret. When set, /generate requires "Authorization: Bearer <token>"; the API sends
+# COMPANION_MODEL_API_TOKEN. Always set it if the service is reachable from other machines.
+API_TOKEN = os.getenv("COMPANION_MODEL_API_TOKEN", "")
 ADAPTER_PATH = Path(os.getenv(
     "COMPANION_ADAPTER_PATH",
     "training/weights/companion-smollm2-135m-lora-pilot",
@@ -60,7 +64,9 @@ def health():
 
 @app.post("/generate")
 @torch.inference_mode()
-def generate(request: GenerateRequest):
+def generate(request: GenerateRequest, authorization: str | None = Header(default=None)):
+    if API_TOKEN and not hmac.compare_digest(authorization or "", f"Bearer {API_TOKEN}"):
+        raise HTTPException(status_code=401, detail="Unauthorized.")
     if model is None or tokenizer is None:
         raise HTTPException(status_code=503, detail="The trained companion model is not ready.")
     user_message = request.message.strip()

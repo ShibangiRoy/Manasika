@@ -94,6 +94,10 @@ export function Settings({ close, profile, setProfile, checkIns, activity, clear
           >
             Delete all local data
           </Button>
+          <p className="settings-note">
+            Your check-ins, reflections and preferences are stored only in this browser and are not encrypted. On a shared or
+            school computer, delete your local data when you finish.
+          </p>
         </div>
       )}
       <div className="modal-actions">

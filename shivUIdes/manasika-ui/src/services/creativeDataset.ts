@@ -1,3 +1,4 @@
+import { creativeDatasetFiles } from "../../shared/creativeDatasets.js";
 export type CreativeMedium = "image" | "music" | "story";
 
 type SourceRow = { enhanced_prompt: string; enhanced_completion: string; medium: CreativeMedium };
@@ -15,13 +16,11 @@ type SavedCreativeOutput = {
 
 const DB_NAME = "manasika-creative-space-memory";
 const DB_VERSION = 2;
-const DATASET_VERSION = "creative-space-datasets-2026-11-20-v4";
+const DATASET_VERSION = "creative-space-datasets-2026-12-13-v5";
 const LEGACY_DATASET_URL = `${import.meta.env.BASE_URL}data/ai_media_generation_prompts.json`;
-const DATASET_FILES: Record<CreativeMedium, string> = {
-  image: `${import.meta.env.BASE_URL}data/datasets/creative_space/creative_story_narratives.json`,
-  music: `${import.meta.env.BASE_URL}data/datasets/creative_space/image_gen_data_engineering.json`,
-  story: `${import.meta.env.BASE_URL}data/datasets/creative_space/creative_story_narratives.json`,
-};
+const DATASET_FILES = Object.fromEntries(creativeDatasetFiles.map(({ medium, file }) => [
+  medium, `${import.meta.env.BASE_URL}data/datasets/creative_space/${file}`,
+])) as Record<CreativeMedium, string>;
 const EXCLUDED_META = /\b(explain|analysis|analy[sz]e|critique|technical guide|methodology|workflow|architecture|security|policy|audit|evaluate|compare|comparison|research|strategy|prompt injection|implementation)\b/i;
 
 const mediaIntent: Record<CreativeMedium, RegExp> = {

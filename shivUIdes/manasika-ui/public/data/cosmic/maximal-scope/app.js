@@ -848,9 +848,9 @@
     }
     searchResults.innerHTML = matches
       .map(
-        n => `<div class="search-item" data-id="${n.id}">
-          <span>${n.label}${n.sanskrit ? ` <small style="color:#fbbf24">${n.sanskrit}</small>` : ""}</span>
-          <span class="search-item-cat">${n.category}</span>
+        n => `<div class="search-item" data-id="${escHtml(n.id)}">
+          <span>${escHtml(n.label)}${n.sanskrit ? ` <small style="color:#fbbf24">${escHtml(n.sanskrit)}</small>` : ""}</span>
+          <span class="search-item-cat">${escHtml(n.category)}</span>
         </div>`
       )
       .join("");
@@ -889,7 +889,19 @@
     return String(s || "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /** Only http(s) links may be rendered; anything else (javascript:, data:) becomes inert. */
+  function safeUrl(url) {
+    try {
+      const parsed = new URL(String(url || ""), window.location.href);
+      return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "#";
+    } catch {
+      return "#";
+    }
   }
 
   function openInspector(node) {
@@ -898,7 +910,7 @@
     const seen = new Set();
     const chipList = [];
     for (const item of neighbors) {
-      const key = `${item.node.id}:${item.edge.relation}`;
+      const key = `${escHtml(item.node.id)}:${escHtml(item.edge.relation)}`;
       if (seen.has(key)) continue;
       seen.add(key);
       chipList.push(item);
@@ -928,7 +940,7 @@
     if (chipList.length) {
       html += `<div class="insp-section"><h3>Connected Linkings (${neighbors.length})</h3><div class="link-chips">`;
       for (const item of chipList) {
-        html += `<button class="link-chip" data-jump="${item.node.id}"><span class="link-rel">${escHtml(item.edge.relation.replace(/_/g, " "))}</span>${escHtml(item.node.label)}</button>`;
+        html += `<button class="link-chip" data-jump="${escHtml(item.node.id)}"><span class="link-rel">${escHtml(item.edge.relation.replace(/_/g, " "))}</span>${escHtml(item.node.label)}</button>`;
       }
       html += `</div></div>`;
     }
@@ -938,7 +950,7 @@
       for (const cl of node.claims.slice(0, 8)) {
         html += `<div class="claim-card"><p>${escHtml(cl.text)}</p>`;
         if (cl.sources && cl.sources.length) {
-          html += `<div class="claim-sources">` + cl.sources.map(s => `<a href="${escHtml(s.url)}" target="_blank" rel="noopener">↗ ${escHtml(s.label)}</a>`).join("") + `</div>`;
+          html += `<div class="claim-sources">` + cl.sources.map(s => `<a href="${escHtml(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">↗ ${escHtml(s.label)}</a>`).join("") + `</div>`;
         }
         html += `</div>`;
       }
