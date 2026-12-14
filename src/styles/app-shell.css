@@ -74,7 +74,7 @@
   place-items: center;
   background: var(--rose-pale);
   color: #79535b;
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
 }
 .profile-card b,
 .profile-card small {

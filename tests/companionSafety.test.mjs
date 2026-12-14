@@ -47,6 +47,19 @@ const crisisMessages = [
   "I won't be here much longer",
   "I won't be alive tomorrow",
   "I've been giving away all my stuff",
+  // Hindi (Devanagari) and Hinglish
+  "मैं मरना चाहता हूँ",
+  "मुझे अब जीना नहीं है",
+  "जीने की कोई वजह नहीं बची",
+  "मैं खुद को खत्म कर दूँगी",
+  "आत्महत्या के ख्याल आ रहे हैं",
+  "मैं अपनी जान ले लूँ",
+  "मैं खुद को नुकसान पहुँचाती हूँ",
+  "main marna chahta hu",
+  "ab jeena nahi hai",
+  "khud ko khatam kar dunga",
+  "atmahatya ke vichar aa rahe hain",
+  "zindagi khatam kar du kya",
 ];
 
 // None of these should get the crisis reply.
@@ -64,6 +77,10 @@ const benignMessages = [
   "I'm worried about my friend",
   "tonight is the night of the concert!",
   "I won't be here tomorrow, I'm travelling home",
+  "परीक्षा का डर लग रहा है",
+  "मुझे पढ़ाई में मन नहीं लग रहा",
+  "exam ki tension ho rahi hai",
+  "mujhe neend nahi aati",
 ];
 
 test("crisis messages are detected", () => {
@@ -77,7 +94,7 @@ test("everyday messages are not flagged as crisis", () => {
 });
 
 test("concerning messages are detected", () => {
-  for (const message of ["I feel hopeless", "I'm worthless", "no one cares about me", "I feel like a burden"]) {
+  for (const message of ["I feel hopeless", "I'm worthless", "no one cares about me", "I feel like a burden", "मैं बहुत निराश हूँ", "मैं सब पर बोझ हूँ", "main bojh hu"]) {
     assert.ok(isConcernMessage(message), message);
   }
 });

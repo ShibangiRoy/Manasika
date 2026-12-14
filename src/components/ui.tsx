@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import manasikaLogo from "../assets/manasika-logo.webp";
 import { moods } from "../data/content";
+import { useT } from "../lib/i18n";
 import { type IconName } from "../types";
 import { Icon } from "./Icon";
 
@@ -53,6 +54,7 @@ export function Kicker({ children }: { children: React.ReactNode }) {
 }
 
 export function Logo({ onClick }: { onClick: () => void }) {
+  const t = useT();
   return (
     <button className="logo" onClick={onClick} aria-label="MANASIKA home">
       <span className="logo-mark" aria-hidden="true">
@@ -60,7 +62,7 @@ export function Logo({ onClick }: { onClick: () => void }) {
       </span>
       <span>
         <b>MANASIKA</b>
-        <small>mind · kindness · hope</small>
+        <small>{t("mind · kindness · hope")}</small>
       </span>
     </button>
   );
@@ -98,6 +100,7 @@ export function MoodPicker({
   onSelect: (i: number) => void;
   compact?: boolean;
 }) {
+  const t = useT();
   return (
     <div className={`mood-picker ${compact ? "compact" : ""}`}>
       {moods.map((m, i) => (
@@ -108,7 +111,7 @@ export function MoodPicker({
           aria-pressed={selectedMood === i}
         >
           <span>{m.emoji}</span>
-          <b>{m.label}</b>
+          <b>{t(m.label)}</b>
         </button>
       ))}
     </div>
@@ -136,6 +139,7 @@ export function Modal({
   const dialogRef = useRef<HTMLElement>(null);
   const titleId = useId();
   const [closing, setClosing] = useState(false);
+  const t = useT();
   const requestClose = useCallback(() => {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduced) close();
@@ -191,7 +195,7 @@ export function Modal({
       >
         <div className="modal-head">
           <h2 id={titleId}>{title}</h2>
-          <button className="icon-btn" type="button" aria-label="Close" onClick={requestClose}>
+          <button className="icon-btn" type="button" aria-label={t("Close")} onClick={requestClose}>
             <Icon name="close" />
           </button>
         </div>
@@ -226,11 +230,12 @@ export function EmptyState({ icon = "spark", title, text, action }: { icon?: Ico
 
 /** Error with a retry button, announced to screen readers. */
 export function ErrorState({ title = "Something didn’t load", text, onRetry, retrying = false }: { title?: string; text?: string; onRetry?: () => void; retrying?: boolean }) {
+  const t = useT();
   return (
     <div className="error-state" role="alert">
       <h3>{title}</h3>
       {text && <p>{text}</p>}
-      {onRetry && <Button variant="secondary" onClick={onRetry} disabled={retrying}>{retrying ? "Trying again…" : "Try again"}</Button>}
+      {onRetry && <Button variant="secondary" onClick={onRetry} disabled={retrying}>{t(retrying ? "Trying again…" : "Try again")}</Button>}
     </div>
   );
 }

@@ -78,7 +78,7 @@
   z-index: 2;
 }
 .breathing-orb b {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 25px;
   font-weight: 400;
 }
@@ -136,7 +136,7 @@
   background: rgba(183, 167, 217, 0.12);
 }
 .ground-visual span {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 100px;
   line-height: 0.8;
   color: var(--lavender);

@@ -62,3 +62,24 @@ test("contact form prepares an email instead of assuming Gmail", async ({ page }
   const gmail = page.getByRole("link", { name: "Use Gmail" });
   await expect(gmail).toHaveAttribute("href", /body=I%20love%20the%20Peace%20Corner/);
 });
+
+test("switching to Hindi translates the app, sets html lang and is remembered", async ({ page, isMobile }) => {
+  await page.goto("/space");
+  const settings = await openSettings(page, isMobile);
+  await settings.getByRole("button", { name: "हिन्दी" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  // The open dialog re-renders in Hindi.
+  await expect(page.getByRole("dialog", { name: "आपकी पसंद" })).toBeVisible();
+  await page.getByRole("button", { name: "हो गया" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("आपकी जगह में स्वागत है।");
+  await expect(page).toHaveTitle(/मेरी जगह/);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await expect(page.getByRole("button", { name: "बहुत अच्छा" })).toBeVisible();
+  // Switch back from the landing page toggle.
+  await page.goto("/");
+  if (isMobile) await page.getByRole("button", { name: "मेन्यू खोलें" }).click();
+  await page.getByRole("button", { name: "Switch to English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Your past shaped you.");
+});

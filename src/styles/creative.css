@@ -315,7 +315,7 @@
 .story-editor > input {
   border: 0;
   outline: 0;
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 30px;
   margin-bottom: 15px;
 }
@@ -421,7 +421,7 @@
 
 /* Story editor */
 .story-editor { gap: 12px; }
-.story-editor .story-title { border: 0; border-bottom: 1px solid var(--line); padding: 6px 0 10px; font: inherit; font-family: "DM Serif Display", serif; font-size: 26px; background: transparent; color: var(--ink); }
+.story-editor .story-title { border: 0; border-bottom: 1px solid var(--line); padding: 6px 0 10px; font: inherit; font-family: "DM Serif Display", "Noto Serif Devanagari", serif; font-size: 26px; background: transparent; color: var(--ink); }
 .story-editor .story-title:focus { outline: none; border-color: var(--lavender); }
 .story-editor textarea { min-height: 420px; border: 0; resize: vertical; font: inherit; font-size: 16px; line-height: 1.8; background: transparent; color: var(--ink); }
 .story-editor textarea:focus { outline: none; }

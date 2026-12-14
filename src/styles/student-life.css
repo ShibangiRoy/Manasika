@@ -207,7 +207,7 @@
 .focus-timer-head { display: flex; gap: 12px; align-items: flex-start; }
 .focus-timer-head b { font-size: 14px; }
 .focus-timer-head p { margin: 2px 0 0; color: var(--ink-soft); font-size: var(--text-base); }
-.focus-timer-clock { font-family: "DM Serif Display", serif; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.focus-timer-clock { font-family: "DM Serif Display", "Noto Serif Devanagari", serif; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
 .focus-timer-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.7); overflow: hidden; }
 .focus-timer-bar i { display: block; height: 100%; background: var(--lavender-deep); transition: width 0.25s linear; }
 .mode-break .focus-timer-bar i { background: var(--sage-deep); }
