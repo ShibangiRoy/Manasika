@@ -13,7 +13,7 @@
 }
 .growth-hero p {
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: var(--text-md);
   line-height: 1.7;
   max-width: 600px;
 }
@@ -35,12 +35,12 @@
   gap: 8px;
 }
 .growth-ring b {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 48px;
   font-weight: 400;
 }
 .growth-ring small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
 }
 .stats-grid {
@@ -63,12 +63,12 @@
   color: var(--lavender-deep);
 }
 .stats-grid b {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 24px;
   font-weight: 400;
 }
 .stats-grid span {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
 }
 .growth-columns {
@@ -97,10 +97,10 @@
   flex: 1;
 }
 .goal-list h3 {
-  font-size: 11px;
+  font-size: var(--text-md);
 }
 .goal-list p {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
   margin: 5px 0 9px;
 }
@@ -132,16 +132,23 @@
   place-items: center;
 }
 .milestone-list small {
-  font-size: 7px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
 }
 .milestone-list h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-weight: 400;
   font-size: 17px;
   margin: 3px 0;
 }
 .milestone-list p {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
 }
+
+/* Goal edit/remove and milestone icons */
+.goal-actions { display: flex; gap: 6px; margin-top: 8px; }
+.goal-actions button, .goal-edit button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: var(--warm); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: var(--text-md); font-weight: 700; cursor: pointer; }
+.goal-actions button:hover, .goal-edit button:hover { background: var(--lavender-pale); }
+.goal-edit { display: flex; gap: 6px; }
+.goal-edit input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font: inherit; font-size: var(--text-lg); }

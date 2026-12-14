@@ -25,7 +25,7 @@
 }
 .mood-card-copy p {
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: var(--text-base);
   margin-top: 6px;
 }
 .mood-picker {
@@ -64,7 +64,7 @@
   filter: saturate(0.85);
 }
 .mood-picker button b {
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 .mood-picker.compact button {
   min-height: 78px;
@@ -77,7 +77,7 @@
   border: 0;
   background: transparent;
   color: var(--lavender-deep);
-  font-size: 10px;
+  font-size: var(--text-sm);
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -90,7 +90,7 @@
   align-items: center;
   gap: 7px;
   color: var(--sage-deep);
-  font-size: 10px;
+  font-size: var(--text-sm);
   margin-top: 10px;
   font-weight: 700;
 }
@@ -113,7 +113,7 @@
 .section-heading > button {
   border: 0;
   background: transparent;
-  font-size: 10px;
+  font-size: var(--text-sm);
   font-weight: 700;
   color: var(--lavender-deep);
   cursor: pointer;
@@ -158,17 +158,17 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
 }
 .recommend-card h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 20px;
   font-weight: 400;
   margin: auto 0 7px;
 }
 .recommend-card p {
-  font-size: 10px;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
   line-height: 1.55;
   min-height: 32px;
@@ -201,19 +201,19 @@
   overflow: hidden;
 }
 .student-banner > div:first-child > span {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   letter-spacing: 0.15em;
   color: var(--sage);
 }
 .student-banner h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 25px;
   font-weight: 400;
   margin: 11px 0 7px;
 }
 .student-banner p {
   color: #c8c4cc;
-  font-size: 10px;
+  font-size: var(--text-sm);
   margin-bottom: 20px;
 }
 .student-banner .btn {
@@ -286,7 +286,7 @@
 .cosmic-widget > small,
 .ai-widget small,
 .growth-widget small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   letter-spacing: 0.13em;
   color: #cec1dc;
 }
@@ -296,13 +296,13 @@
   margin: 24px 0 15px;
 }
 .cosmic-widget h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 23px;
   font-weight: 400;
 }
 .cosmic-widget p {
   color: #d1cad6;
-  font-size: 10px;
+  font-size: var(--text-sm);
   line-height: 1.65;
   margin: 8px 0 22px;
 }
@@ -311,7 +311,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 .ai-widget {
@@ -335,14 +335,14 @@
   color: var(--lavender-deep);
 }
 .ai-widget h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 17px;
   font-weight: 400;
   margin: 4px 0;
 }
 .ai-widget p {
   color: var(--ink-soft);
-  font-size: 9px;
+  font-size: var(--text-xs);
   line-height: 1.5;
   margin-bottom: 10px;
 }
@@ -351,16 +351,16 @@
   padding: 18px;
 }
 .growth-widget > div:first-child {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  display: grid;
+  gap: 6px;
 }
 .growth-widget small {
   color: var(--sage-deep);
 }
 .growth-widget h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-weight: 400;
+  font-size: 20px;
 }
 .week-dots {
   display: flex;
@@ -374,14 +374,14 @@
   display: grid;
   place-items: center;
   background: rgba(255, 255, 255, 0.6);
-  font-size: 8px;
+  font-size: var(--text-2xs);
 }
 .week-dots span.filled {
   background: var(--sage-deep);
   color: white;
 }
 .growth-widget p {
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: var(--ink-soft);
   line-height: 1.5;
 }

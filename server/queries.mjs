@@ -17,6 +17,23 @@ export const accountInsert = database.prepare("INSERT OR IGNORE INTO creative_ac
 
 export const getAccount = database.prepare("SELECT id FROM creative_accounts WHERE id = ?");
 
+/** Moves a guest session's archive into a signed-in account (first sign-in on a device). */
+const moveMedia = database.prepare("UPDATE creative_media SET account_id = ? WHERE account_id = ?");
+const moveInputs = database.prepare("UPDATE creative_user_inputs SET account_id = ? WHERE account_id = ?");
+const moveUploads = database.prepare("UPDATE creative_uploads SET account_id = ? WHERE account_id = ?");
+export function mergeAccountArchive(fromAccountId, toAccountId) {
+  database.exec("BEGIN");
+  try {
+    moveMedia.run(toAccountId, fromAccountId);
+    moveInputs.run(toAccountId, fromAccountId);
+    moveUploads.run(toAccountId, fromAccountId);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 export const insertMedia = database.prepare(`INSERT INTO creative_media
   (id, account_id, prompt, model, mime_type, file_path, created_at, expires_at)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -79,3 +96,21 @@ export const deleteAccount = database.prepare("DELETE FROM creative_accounts WHE
 /** Accounts with a consent record keep their session so they can always withdraw shared examples. */
 export const hasTrainingRecord = trainingDatabase.prepare(`SELECT 1 FROM creative_training_consent WHERE account_id = ?
   UNION SELECT 1 FROM creative_training_examples WHERE account_id = ? LIMIT 1`);
+
+const accountFiles = database.prepare(`SELECT file_path FROM creative_media WHERE account_id = ?
+  UNION ALL SELECT file_path FROM creative_uploads WHERE account_id = ?`);
+const trainingAssets = trainingDatabase.prepare("SELECT asset_path FROM creative_training_examples WHERE account_id = ? AND asset_path IS NOT NULL");
+const deleteTrainingRows = trainingDatabase.prepare("DELETE FROM creative_training_examples WHERE account_id = ?");
+const deleteTrainingConsent = trainingDatabase.prepare("DELETE FROM creative_training_consent WHERE account_id = ?");
+
+/** Removes an account and everything it stored. Returns the file paths to delete from disk. */
+export function deleteAccountRecords(accountId) {
+  const files = [
+    ...accountFiles.all(accountId, accountId).map((row) => row.file_path),
+    ...trainingAssets.all(accountId).map((row) => row.asset_path),
+  ];
+  deleteTrainingRows.run(accountId);
+  deleteTrainingConsent.run(accountId);
+  deleteAccount.run(accountId); // media, inputs and uploads cascade
+  return files;
+}

@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--text-lg);
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -66,7 +66,7 @@
   border: 1px solid var(--line);
   background: white;
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: var(--text-base);
   font-weight: 600;
   cursor: pointer;
 }
@@ -81,7 +81,7 @@
   align-items: center;
   gap: 9px;
   color: var(--lavender-deep);
-  font-size: 11px;
+  font-size: var(--text-md);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -118,7 +118,7 @@
 }
 .logo b {
   display: block;
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 18px;
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -126,7 +126,188 @@
 .logo small {
   display: block;
   color: var(--ink-soft);
-  font-size: 8px;
+  font-size: var(--text-2xs);
   letter-spacing: 0.09em;
   margin-top: 1px;
+}
+
+/* Accessibility helpers */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper, #fff);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 0.2s ease;
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* 404 page */
+.not-found-page {
+  min-height: 60vh;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  max-width: 560px;
+}
+.not-found-code {
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
+  font-size: clamp(64px, 12vw, 120px);
+  line-height: 1;
+  margin: 0;
+  color: var(--lavender-pale, #e9e3f2);
+}
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* Danger button (destructive confirms) */
+.btn-danger {
+  background: #b5484f;
+  color: white;
+  box-shadow: 0 9px 24px rgba(181, 72, 79, 0.22);
+}
+.btn-danger:hover { background: #9f3c43; }
+
+/* Toasts */
+.toast-region {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 200;
+  display: grid;
+  gap: 10px;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: white;
+  box-shadow: 0 18px 40px rgba(34, 31, 40, 0.28);
+  font-size: var(--text-lg);
+  line-height: 1.45;
+}
+.toast p { margin: 0; }
+.toast-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+.toast-success .toast-icon { background: #5f775f; }
+.toast-error { background: #7a2f35; }
+.toast-error .toast-icon { background: rgba(255, 255, 255, 0.18); }
+.toast-action,
+.toast-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 999px;
+}
+.toast-action {
+  font-weight: 700;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.toast-action:hover { background: rgba(255, 255, 255, 0.24); }
+.toast-close { display: grid; place-items: center; width: 28px; height: 28px; opacity: 0.75; }
+.toast-close:hover { opacity: 1; background: rgba(255, 255, 255, 0.12); }
+@media (max-width: 760px) {
+  .toast-region { left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; }
+}
+.confirm-message { margin: 0; color: var(--ink-soft); line-height: 1.6; }
+
+/* Skeleton, empty and error states */
+.skeleton { display: grid; gap: 10px; }
+.skeleton-line,
+.skeleton-block {
+  display: block;
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--warm) 0%, #faf6f1 50%, var(--warm) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-block { border-radius: var(--radius-sm); }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.empty-state,
+.error-state {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 32px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink-soft);
+}
+.empty-state h3,
+.error-state h3 { margin: 0; color: var(--ink); font-size: 16px; }
+.empty-state p,
+.error-state p { margin: 0; max-width: 42ch; line-height: 1.55; }
+.empty-state-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--lavender-pale);
+  color: var(--lavender-deep);
+}
+.error-state { border-style: solid; border-color: #f0d4d6; background: #fdf6f6; }
+
+/* Section loading skeleton */
+.page-skeleton { display: grid; gap: 18px; }
+.page-skeleton-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 12px; }
+
+/* ---------- Consistent interactive states ----------
+   Every control gets: hover (tint or lift), focus-visible (accent ring), active (press),
+   selected (stronger than hover) and disabled (faded, no pointer). */
+.btn-ghost:hover:not(:disabled) { background: var(--warm); box-shadow: none; }
+.btn-secondary:hover:not(:disabled) { border-color: var(--lavender); }
+.btn-cosmic:hover:not(:disabled) { background: #ecd6a4; }
+.btn:focus-visible, .tag:focus-visible, .icon-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.tag-active, .tag[aria-pressed="true"] { color: var(--lavender-deep); border-color: var(--lavender-deep); background: var(--lavender-pale); box-shadow: inset 0 0 0 1px var(--lavender-deep); }
+.tag:disabled, .icon-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.page :is(input[type="text"], input[type="email"], input[type="search"], input[type="date"], input[type="time"], input:not([type]), textarea, select):focus-visible,
+.modal :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible {
+  outline: none;
+  border-color: var(--lavender-deep);
+  box-shadow: 0 0 0 4px rgba(183, 167, 217, 0.3);
 }

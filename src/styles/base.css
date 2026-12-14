@@ -1,17 +1,17 @@
 /* Theme tokens and element defaults. */
 @theme {
-  --font-sans: "Manrope", sans-serif;
-  --font-serif: "DM Serif Display", serif;
+  --font-sans: "Manrope", "Noto Sans Devanagari", sans-serif;
+  --font-serif: "DM Serif Display", "Noto Serif Devanagari", serif;
 }
 
 :root {
   --ink: #33313b;
   --ink-soft: #65616d;
   --lavender: #b7a7d9;
-  --lavender-deep: #776397;
+  --lavender-deep: #6a5689; /* darkened from #776397 for 4.5:1 contrast on lavender tints */
   --lavender-pale: #eee9f7;
   --sage: #b7c9b0;
-  --sage-deep: #5f775f;
+  --sage-deep: #4f664f; /* darkened from #5f775f for 4.5:1 contrast on sage tints */
   --sage-pale: #e9f0e5;
   --rose: #d9a7ac;
   --rose-pale: #f7e9e8;
@@ -21,14 +21,48 @@
   --gold: #e4c98e;
   --cosmic: #302844;
   --line: #e9e4df;
+  /* Colour roles: use these names in new code rather than raw palette values. */
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-soft);
+  --accent: var(--lavender-deep); /* links, active nav, focus accents */
+  --accent-calm: var(--sage-deep); /* success, "on" switches, breaks */
+  --surface: var(--white);
+  --surface-sunken: var(--warm);
+  --danger: #a3473f;
+
+  /* Type scale. Nothing renders below 11px; uppercase eyebrows use --text-2xs with letter-spacing.
+     Headings use DM Serif Display at page-specific sizes (22px and up). */
+  --text-2xs: 11px; /* eyebrows, meta, timestamps */
+  --text-xs: 12px; /* captions, helper text */
+  --text-sm: 12.5px; /* card body, secondary copy */
+  --text-md: 13px; /* list items, labels */
+  --text-base: 13.5px; /* body copy in dense UI */
+  --text-lg: 14px; /* lead copy */
+
+  /* Spacing follows a 4px grid: 4, 8, 12, 16, 20, 24, 32, 40, 56. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-14: 56px;
+
+  /* Elevation: sm for resting cards, md for hover/raised, lg for popovers and modals. */
   --shadow-sm: 0 8px 24px rgba(51, 49, 59, 0.06);
+  --shadow-md: 0 14px 36px rgba(67, 57, 86, 0.1);
   --shadow-lg: 0 24px 70px rgba(67, 57, 86, 0.12);
+
+  /* Radii: sm for inputs and chips, md for cards, lg for hero panels. Pills use 999px. */
   --radius-sm: 14px;
   --radius-md: 22px;
   --radius-lg: 32px;
+  /* Motion tokens (--ease-*, --dur-*) live at the top of motion.css. */
   color: var(--ink);
   background: var(--cream);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Devanagari", sans-serif;
   font-synthesis: none;
 }
 
@@ -68,7 +102,7 @@
   }
   h1,
   h2 {
-    font-family: "DM Serif Display", serif;
+    font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
     font-weight: 400;
   }
   button:focus-visible,

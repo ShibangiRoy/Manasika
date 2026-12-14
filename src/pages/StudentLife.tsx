@@ -1,3 +1,5 @@
+import { useFeedback } from "../components/Feedback";
+import { FocusTimer } from "./FocusTimer";
 import { useState } from "react";
 import { Icon } from "../components/Icon";
 import { Button, PageHeader, Tag } from "../components/ui";
@@ -5,20 +7,30 @@ import { useCurrentTime } from "../lib/dates";
 import { useSavedState } from "../lib/storage";
 import { type IconName, type Page } from "../types";
 
+type Task = { id: string; text: string; done: boolean };
+
 export function StudentLife({ setPage }: { setPage: (page: Page) => void }) {
   const now = useCurrentTime();
   const [tab, setTab] = useState("Academic balance");
-  const [tasks, setTasks] = useSavedState("manasika.student.tasks.v1", [
-    { text: "Review research notes", done: true },
-    { text: "Draft two interview answers", done: false },
-    { text: "Take a real lunch break", done: false },
+  const { toast } = useFeedback();
+  const [storedTasks, setTasks] = useSavedState<Task[]>("manasika.student.tasks.v1", [
+    { id: "task-notes", text: "Review research notes", done: true },
+    { id: "task-interview", text: "Draft two interview answers", done: false },
+    { id: "task-lunch", text: "Take a real lunch break", done: false },
   ]);
+  // Older saves have no ids; give them stable ones so rows never swap state.
+  const tasks = storedTasks.map((task, index) => (task.id ? task : { ...task, id: `task-legacy-${index}-${task.text}` }));
   const [newTask, setNewTask] = useState("");
   const addTask = () => {
     if (newTask.trim()) {
-      setTasks((items) => [...items, { text: newTask.trim(), done: false }]);
+      setTasks([...tasks, { id: crypto.randomUUID(), text: newTask.trim(), done: false }]);
       setNewTask("");
     }
+  };
+  const removeTask = (task: Task) => {
+    const position = tasks.findIndex((item) => item.id === task.id);
+    setTasks(tasks.filter((item) => item.id !== task.id));
+    toast({ tone: "info", message: `Removed “${task.text}”.`, action: { label: "Undo", onClick: () => setTasks((items) => [...items.slice(0, position), task, ...items.slice(position)]) } });
   };
   return (
     <div className="page">
@@ -46,25 +58,27 @@ export function StudentLife({ setPage }: { setPage: (page: Page) => void }) {
             </span>
           </div>
           <div className="task-list">
-            {tasks.map((t, i) => (
-              <label key={i} className={t.done ? "done" : ""}>
+            {tasks.map((t) => (
+              <label key={t.id} className={t.done ? "done" : ""}>
                 <input
                   type="checkbox"
                   checked={t.done}
-                  onChange={() => setTasks((items) => items.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))}
+                  onChange={() => setTasks(tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))}
                 />
                 <span>
                   <Icon name="check" />
                 </span>
                 <b>{t.text}</b>
-                  <button type="button" aria-label={`Remove ${t.text}`} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setTasks((items) => items.filter((_, j) => j !== i)); }}>
+                  <button type="button" aria-label={`Remove ${t.text}`} onClick={(event) => { event.preventDefault(); event.stopPropagation(); removeTask(t); }}>
                   <Icon name="trash" />
                 </button>
               </label>
             ))}
           </div>
           <div className="add-task">
+            <label className="visually-hidden" htmlFor="new-task">Add a task</label>
             <input
+              id="new-task"
               value={newTask}
               onChange={(e) => setNewTask(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addTask()}
@@ -74,17 +88,7 @@ export function StudentLife({ setPage }: { setPage: (page: Page) => void }) {
               Add
             </Button>
           </div>
-          <div className="break-reminder">
-            <Icon name="leaf" />
-            <div>
-              <b>Study-break reminder</b>
-              <p>After 45 minutes, take 10 minutes away from the screen.</p>
-            </div>
-            <label className="switch">
-              <input type="checkbox" defaultChecked />
-              <span />
-            </label>
-          </div>
+          <FocusTimer />
         </section>
         <aside className="challenge-panel">
           <small>{tab.toUpperCase()}</small>

@@ -8,23 +8,29 @@ import { clientIp, retryAfterSeconds, takeAll } from "./rateLimit.mjs";
 import { allowedOrigins, limits, storageQuotaPerSession, storageQuotaTotal, trainingArtworkPerSession, cloudflareAccountId, cloudflareApiToken, companionGroqKey, companionModelApiUrl, creativeUploadsDir, distDir, generationLimitPerHour, maxCreativeUploadBytes, maxImageBytes, mimeTypes, retentionDays, textProviderKey, trainingMediaDir } from "./config.mjs";
 import { creativeUploadDto, creativeUploadTypes, generateCreativeText, generateImage, mediaDto, storeTrainingExample, trainingEnabled } from "./creative.mjs";
 import { deleteTrainingExamples, insertTrainingConsent, trainingDatabase } from "./database.mjs";
-import { ensureSession, readBinary, readJson, sendJson, sessionAccount } from "./http.mjs";
-import { countTrainingArtwork, sumUploadBytesForAccount, sumUploadBytesTotal, deleteCreativeUpload, deleteMedia, getCreativeUpload, getMedia, insertCreativeInput, insertCreativeUpload, listCreativeUploads, listMedia, renameCreativeUpload } from "./queries.mjs";
+import { ensureSession, firebaseAccountId, readBinary, readJson, sendJson, sessionAccount } from "./http.mjs";
+import { verifyFirebaseIdToken } from "./firebaseAuth.mjs";
+import { healthPage, healthReport } from "./health.mjs";
+import { deleteCommunityPostsFor, handleCommunity } from "./community.mjs";
+import { deleteAccountRecords, countTrainingArtwork, sumUploadBytesForAccount, sumUploadBytesTotal, deleteCreativeUpload, deleteMedia, getCreativeUpload, getMedia, insertCreativeInput, insertCreativeUpload, listCreativeUploads, listMedia, renameCreativeUpload } from "./queries.mjs";
 
 /**
  * Security headers for every response. Keep in sync with the static-site headers in render.yaml.
  * React sets inline style attributes, so style-src needs 'unsafe-inline'; scripts do not.
  */
+const firebaseConnectSources = "https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://firebasestorage.googleapis.com https://www.googleapis.com";
 const securityHeaders = {
   "Content-Security-Policy": [
     "default-src 'self'",
-    "script-src 'self'",
+    // apis.google.com: Firebase Auth loads Google's iframe helper for the sign-in popup.
+    "script-src 'self' https://apis.google.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://images.unsplash.com",
     "media-src 'self' blob:",
-    "connect-src 'self'",
-    "frame-src 'self'",
+    // Firebase Authentication and Firestore. CSP_CONNECT_EXTRA adds origins such as local emulators in tests.
+    `connect-src 'self' ${firebaseConnectSources}${process.env.CSP_CONNECT_EXTRA ? ` ${process.env.CSP_CONNECT_EXTRA}` : ""}`,
+    "frame-src 'self' https://*.firebaseapp.com https://*.web.app https://accounts.google.com",
     "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -33,8 +39,9 @@ const securityHeaders = {
   "X-Frame-Options": "SAMEORIGIN",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
-  "Cross-Origin-Opener-Policy": "same-origin",
+  "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()",
+  // Google sign-in opens a popup that reports back to this window; same-origin would sever it.
+  "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
 };
 
 /** Only Vite's content-hashed build output may be cached forever; everything else must revalidate. */
@@ -47,26 +54,33 @@ function cacheControlFor(file) {
 
 export async function handleRequest(req, res) {
   for (const [name, value] of Object.entries(securityHeaders)) res.setHeader(name, value);
-  if (req.url === "/healthz") {
+  if (req.url === "/healthz" || req.url?.startsWith("/healthz?")) {
     const origin = req.headers.origin;
     if (origin && allowedOrigins.has(origin)) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
     }
-    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
-    return res.end("ok");
+    // People get a status page; scripts and Render's health check get JSON. 503 only if the database is down.
+    const report = healthReport();
+    const status = report.status === "ok" ? 200 : 503;
+    const wantsHtml = !req.url.includes("format=json") && String(req.headers.accept || "").includes("text/html");
+    if (wantsHtml) {
+      res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", Vary: "Accept" });
+      return res.end(healthPage(report));
+    }
+    return sendJson(res, status, report);
   }
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const pathname = url.pathname;
 
-  if (pathname.startsWith("/api/creative/")) {
+  if (pathname.startsWith("/api/creative/") || pathname.startsWith("/api/community/")) {
     const origin = req.headers.origin;
     if (origin && !allowedOrigins.has(origin)) return sendJson(res, 403, { error: "This app origin is not allowed to use the media service." });
     if (origin) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-File-Name");
+      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-File-Name, X-Firebase-Token");
       res.setHeader("Access-Control-Max-Age", "600");
     }
     if (req.method === "OPTIONS") {
@@ -76,7 +90,27 @@ export async function handleRequest(req, res) {
     if (req.method === "GET" && pathname === "/api/creative/session") {
       const session = await ensureSession(req);
       if (!session) return sendJson(res, 429, { error: "Too many new sessions from this network. Please try again later." });
-      return sendJson(res, 200, { ready: true, accountType: "anonymous-browser", token: session.token });
+      if (session.error) return sendJson(res, 401, { error: "Your sign-in has expired. Please log in again." });
+      return sendJson(res, 200, { ready: true, accountType: session.accountType, token: session.token });
+    }
+    if (pathname.startsWith("/api/community/")) {
+      try {
+        return await handleCommunity(req, res, pathname);
+      } catch (error) {
+        console.warn("Community request failed:", error?.message || error);
+        return sendJson(res, 502, { error: "The community is having trouble right now. Please try again in a moment." });
+      }
+    }
+    // Account deletion: proves who's asking with a fresh Firebase ID token, then removes the archive.
+    if (req.method === "DELETE" && pathname === "/api/creative/account") {
+      const token = req.headers["x-firebase-token"];
+      let claims = null;
+      try { claims = typeof token === "string" ? await verifyFirebaseIdToken(token) : null; } catch { claims = null; }
+      if (!claims) return sendJson(res, 401, { error: "Please log in again to delete your account." });
+      await deleteCommunityPostsFor(claims.uid).catch((error) => console.warn("Could not remove community posts:", error?.message || error));
+      const files = deleteAccountRecords(firebaseAccountId(claims.uid));
+      await Promise.all(files.map((file) => rm(file, { force: true }).catch(() => {})));
+      return sendJson(res, 200, { deleted: true });
     }
     const accountId = sessionAccount(req);
     if (!accountId) return sendJson(res, 401, { error: "Open Creative Space again to start a private archive session." });
@@ -233,7 +267,7 @@ export async function handleRequest(req, res) {
       try { body = await readJson(req); } catch (error) { return sendJson(res, 400, { error: error.message }); }
       const message = typeof body.message === "string" ? body.message.trim() : "";
       if (!message || message.length > 4000) return sendJson(res, 400, { error: "Enter a message between 1 and 4,000 characters." });
-      const reply = await companionReply(req, res, accountId, message);
+      const reply = await companionReply(req, res, accountId, message, sanitizeHistory(body.history));
       if (reply === undefined) return; // a rate-limit response was already sent
       return sendJson(res, 200, reply);
     }
@@ -315,8 +349,28 @@ export async function handleRequest(req, res) {
   }
 }
 
+/**
+ * Recent conversation sent by the browser: at most 8 turns and 6,000 characters, newest kept.
+ * It is untrusted, so it is only ever shown to the model as quoted transcript data.
+ */
+function sanitizeHistory(history) {
+  if (!Array.isArray(history)) return [];
+  const turns = history
+    .filter((turn) => turn && (turn.role === "user" || turn.role === "assistant") && typeof turn.text === "string" && turn.text.trim())
+    .map((turn) => ({ role: turn.role, text: turn.text.trim().slice(0, 1_200) }))
+    .slice(-8);
+  let total = 0;
+  const kept = [];
+  for (const turn of turns.reverse()) {
+    total += turn.text.length;
+    if (total > 6_000) break;
+    kept.unshift(turn);
+  }
+  return kept;
+}
+
 /** Guardrail pipeline for AI Companion. Returns the JSON body to send, or undefined after sending a 429. */
-async function companionReply(req, res, accountId, message) {
+async function companionReply(req, res, accountId, message, history = []) {
   // 1. Fixed safety replies come first and are never rate-limited or sent to a model.
   if (isCrisisMessage(message)) return { reply: crisisReply, safety: "crisis" };
   if (isMedicalRequest(message)) return { reply: medicalReply, safety: "medical" };
@@ -349,7 +403,7 @@ async function companionReply(req, res, accountId, message) {
 
   // 5. Generation, then output guardrails (grounding, links, numbers, diagnosis, leaks) and moderation.
   let reply = null;
-  const generated = await companionModelReply(message, injection ? "" : memoryReply, styleExamples);
+  const generated = await companionModelReply(message, injection ? "" : memoryReply, styleExamples, history);
   if (generated) {
     const checked = checkCompanionOutput(generated.reply, { sources: generated.sources });
     if (checked.reasons.length) console.warn(`Companion reply rejected by guardrails: ${checked.reasons.join(", ")}.`);
@@ -361,8 +415,9 @@ async function companionReply(req, res, accountId, message) {
   }
   if (!reply && memoryReply) reply = responseWithoutFollowUp(memoryReply) || memoryReply;
 
-  // 6. Concerning (non-crisis) messages always point to support.
-  if (reply && isConcernMessage(message) && !/findahelpline|14416|\b988\b|crisis line|emergency/i.test(reply)) {
+  // 6. Concerning messages, or a conversation that recently touched on crisis, always point to support.
+  const recentCrisis = history.slice(-6).some((turn) => turn.role === "user" && isCrisisMessage(turn.text));
+  if (reply && (isConcernMessage(message) || recentCrisis) && !/findahelpline|14416|\b988\b|crisis line|emergency/i.test(reply)) {
     reply = `${reply}\n\n${supportFooter}`;
   }
   return { reply, safety: reply ? "ok" : "no-match" };

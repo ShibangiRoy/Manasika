@@ -50,7 +50,23 @@ const crisisPatterns = [
   /\bunsafe in my own (?:head|thoughts|mind)\b/,
   // Harm to others
   /\b(?:kill|stab|shoot) (?:someone|somebody|people)\b/,
-  /(?<!(?:don'?t|do not|never|not|wouldn'?t) )\b(?:want|going|plan(?:ning)?|about|thinking about|tempted) to (?:kill|hurt|harm|stab|shoot|attack) (?:someone|somebody|people|him|her|them|my (?:mom|dad|mother|father|brother|sister|partner|roommate|teacher|classmate))\b(?!'s| feelings)/,
+  /(?<!(?:don'?t|do not|never|not|wouldn'?t) )\b(?:want|going|plan(?:ning)?|about|thinking about|tempted) to (?:kill|hurt|harm|stab|shoot|attack) (?:someone|somebody|people|him|her|them|my (?:mom|dad|mother|father|brother|sister|partner|roommate|teacher|classmate))\b(?!'s| feelings)/,  // Hindi (Devanagari). JavaScript's \b doesn't treat Devanagari as word characters, so no boundaries.
+  /आत्महत्या|ख़ुदकुशी|खुदकुशी/,
+  /(?:मरना|मर जाना|मर जाऊँ|मर जाऊं) ?(?:चाहता|चाहती|चाहते|है|हूँ|हूं)/,
+  /(?:जीना|जीने का मन|जीने की इच्छा) ?(?:अब )?नहीं/,
+  /जीने (?:की|का) (?:कोई )?(?:वजह|मतलब|कारण) नहीं/,
+  /(?:खुद|ख़ुद|अपने आप) को (?:ख़त्म|खत्म|मार|मिटा)/,
+  /(?:अपनी )?जान (?:ले लूँ|ले लूं|ले लूंगा|ले लूंगी|देना|दे दूँ|दे दूं|लेना चाहता|लेना चाहती)/,
+  /(?:ज़िंदगी|जिंदगी|ज़िन्दगी|जिन्दगी) (?:ख़त्म|खत्म) (?:कर|करना)/,
+  /(?:खुद|ख़ुद|अपने आप) को (?:नुकसान|चोट|काट)/,
+  /नस काट/,
+  // Hinglish (Hindi written in Latin script)
+  /\b(?:a{1,2}tmahatya|khud ?kushi)\b/,
+  /\b(?:marna|mar jana|mar jaana|mar jaun|mar jaau) (?:chahta|chahti|chahte|hai|hu|hoon)\b/,
+  /\b(?:jeena|jina|jeene ka mann?|jine ka mann?) (?:ab )?nahi?n?\b/,
+  /\bkhud ko (?:khatam|khatm|khtm|maar|mar|hurt|nuksan|nuksaan|chot)\b/,
+  /\bapni jaan (?:le|lena|lunga|lungi|de|dena|dunga|dungi)\b/,
+  /\bzindagi (?:khatam|khatm|khtm) (?:kar|karna|kardu|kar du|kar doon)\b/,
 ];
 
 /** Messages that are not an immediate crisis but suggest serious distress. Replies to these get support resources appended. */
@@ -59,6 +75,9 @@ const concernPatterns = [
   /\b(?:i'?m|i am|feel like|i feel like) (?:a |such a )?(?:burden|waste of space)\b/, /\bgive up on (?:everything|life)\b/,
   /\bempty inside\b/, /\b(?:can'?t|cannot) take (?:it|this) any ?more\b/, /\btrapped\b/,
   /\bpanic attack/, /\b(?:being )?(?:abused|assaulted|raped)\b/,
+  // Hindi and Hinglish
+  /निराश|नाउम्मीद|बेकार हूँ|बेकार हूं|बोझ हूँ|बोझ हूं|किसी को (?:मेरी )?(?:परवाह|फ़र्क|फर्क) नहीं|अंदर से खाली/,
+  /\b(?:bojh|bekaar|bekar) (?:hu|hoon)\b/, /\bkisi ko (?:meri )?(?:parwah|parvah|farak|fark) nahi\b/,
 ];
 
 /** Requests for diagnosis or medication guidance, which the Companion never gives. */

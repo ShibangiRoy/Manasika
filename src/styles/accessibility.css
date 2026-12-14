@@ -1,0 +1,59 @@
+/* Accessibility overrides, loaded last: contrast fixes for hard-coded colours (all >= 4.5:1,
+   checked with axe) and 44 px touch targets on touch screens. */
+
+/* ---------- Contrast ---------- */
+.pillar > span { opacity: 1; }
+.pillar-1 > span { color: #6a5f78; }
+.pillar-2 > span { color: #7a5f63; }
+.pillar-3 > span { color: #566855; }
+.feature-editorial .kicker,
+.feature-editorial .kicker p { color: #cfc4e3; }
+.feature-grid small { color: #bcb7c0; }
+.zodiac-atlas-tile small,
+.cosmic-count,
+.tarot-actions > small { color: #5e6a6f; }
+.cosmic-record-list article > small { color: #715a77; }
+.cosmic-subhead > p,
+.cosmic-data-note { color: #5a676c !important; }
+/* A link inside running text must not rely on colour alone. */
+.tarot-source a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- Touch targets (44 x 44 px) ---------- */
+@media (pointer: coarse) {
+  /* Every button and standalone link gets at least a 44 x 44 px target on touch screens.
+     Inline links inside text are unaffected (min sizes don't apply to inline boxes). */
+  .page button,
+  .page a[href],
+  .sidebar button,
+  .sidebar a,
+  .onboarding button,
+  .logo,
+  .landing button,
+  .landing-nav a,
+  .mobile-header button,
+  .bottom-nav a,
+  .bottom-nav button,
+  .toast button,
+  .modal button,
+  .page input:not([type="checkbox"]):not([type="radio"]),
+  .page select,
+  .modal input:not([type="checkbox"]):not([type="radio"]) {
+    min-height: 44px !important;
+  }
+  .page button,
+  .landing button,
+  .sidebar button,
+  .onboarding button,
+  .mobile-header button,
+  .toast button,
+  .modal button { min-width: 44px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .tag { padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; }
+  .creative-file-actions button,
+  .goal-actions button { padding-left: 12px; padding-right: 12px; }
+}
+
+/* The sticky mobile header must never hide the focused or scrolled-to element (WCAG 2.4.11). */
+@media (max-width: 760px) {
+  html { scroll-padding-top: 88px; scroll-padding-bottom: 96px; }
+}

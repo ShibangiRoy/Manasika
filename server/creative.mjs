@@ -5,7 +5,7 @@ import { crisisReply, dropIncompleteSentence, isCrisisMessage } from "../shared/
 import { supportStopWords } from "./companion.mjs";
 import { checkCreativeOutput, isBlockedCreativePrompt, moderate } from "./guardrails.mjs";
 import { clientIp, retryAfterSeconds, takeAll } from "./rateLimit.mjs";
-import { groqApiBaseUrl, limits, cloudflareAccountId, cloudflareApiToken, cloudflarePromptDirection, cloudflarePromptPrefix, generationLimitPerHour, globalGenerationLimitPerHour, imageModel, maxCloudflarePromptLength, maxImageBytes, mediaDir, retentionDays, textProviderKey, textProviderModel, trainingMediaDir } from "./config.mjs";
+import { cloudflareApiBaseUrl, groqApiBaseUrl, limits, cloudflareAccountId, cloudflareApiToken, cloudflarePromptDirection, cloudflarePromptPrefix, generationLimitPerHour, globalGenerationLimitPerHour, imageModel, maxCloudflarePromptLength, maxImageBytes, mediaDir, retentionDays, textProviderKey, textProviderModel, trainingMediaDir } from "./config.mjs";
 import { database, getTrainingConsent, insertTrainingExample, listTrainingExamples } from "./database.mjs";
 import { readJson, sendJson } from "./http.mjs";
 import { countGlobalRecent, countRecent, insertCreativeInput, insertMedia } from "./queries.mjs";
@@ -146,7 +146,7 @@ export async function generateImage(req, res, accountId) {
   const inspirationText = inspiration.length ? ` Loose visual inspiration only (do not reproduce): ${inspiration.join(" / ")}.` : "";
   const styledPrompt = `${cloudflarePromptPrefix}${prompt}${inspirationText}${cloudflarePromptDirection}`;
   const providerPrompt = styledPrompt.length <= maxCloudflarePromptLength ? styledPrompt : prompt;
-  const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cloudflareAccountId)}/ai/run/${imageModel}`;
+  const url = `${cloudflareApiBaseUrl}/accounts/${encodeURIComponent(cloudflareAccountId)}/ai/run/${imageModel}`;
 
   let response;
   try {

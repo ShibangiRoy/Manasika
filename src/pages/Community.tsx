@@ -1,10 +1,34 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PageSkeleton } from "../components/PageSkeleton";
+import { sharedCommunityEnabled } from "../services/community";
+import { SharedCommunity } from "./SharedCommunity";
 import { Icon } from "../components/Icon";
 import { Button, Kicker, PageHeader, Tag } from "../components/ui";
 import { communityGroups } from "../data/content";
 import { type CommunityPost, type UserProfile } from "../types";
 
-export function Community({
+type CommunityProps = {
+  profile: UserProfile;
+  posts: CommunityPost[];
+  setPosts: React.Dispatch<React.SetStateAction<CommunityPost[]>>;
+  joinedGroups: string[];
+  setJoinedGroups: React.Dispatch<React.SetStateAction<string[]>>;
+  onActivity: (action: string) => void;
+};
+
+/** The shared, moderated community when it's switched on; otherwise a private local journal. */
+export function Community(props: CommunityProps) {
+  const [mode, setMode] = useState<"checking" | "shared" | "local">("checking");
+  useEffect(() => {
+    let active = true;
+    void sharedCommunityEnabled().then((enabled) => { if (active) setMode(enabled ? "shared" : "local"); });
+    return () => { active = false; };
+  }, []);
+  if (mode === "checking") return <PageSkeleton />;
+  return mode === "shared" ? <SharedCommunity {...props} /> : <LocalCommunity {...props} />;
+}
+
+function LocalCommunity({
   profile,
   posts,
   setPosts,

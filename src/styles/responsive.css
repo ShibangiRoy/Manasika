@@ -104,7 +104,7 @@
   .landing-nav .btn-primary {
     min-height: 40px;
     padding: 0 14px;
-    font-size: 10px;
+    font-size: var(--text-sm);
   }
   .hero {
     display: flex;
@@ -227,7 +227,9 @@
     grid-template-columns: repeat(5, 1fr);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .bottom-nav button {
+  .bottom-nav button,
+  .bottom-nav a {
+    text-decoration: none;
     border: 0;
     background: transparent;
     display: flex;
@@ -235,10 +237,10 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    font-size: 7px;
+    font-size: var(--text-2xs);
     color: var(--ink-soft);
   }
-  .bottom-nav button.active {
+  .bottom-nav a.active {
     color: var(--lavender-deep);
   }
   .page {
@@ -271,7 +273,7 @@
     font-size: 25px;
   }
   .mood-picker button b {
-    font-size: 7px;
+    font-size: var(--text-2xs);
   }
   .recommend-grid {
     grid-template-columns: 1fr;
@@ -432,7 +434,7 @@
   }
   .creative-tabs button {
     flex-direction: column;
-    font-size: 9px;
+    font-size: var(--text-xs);
   }
   .canvas {
     height: 320px;

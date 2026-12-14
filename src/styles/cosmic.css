@@ -30,7 +30,7 @@
 }
 .cosmic-sky > p {
   color: #cbc4d1;
-  font-size: 11px;
+  font-size: var(--text-md);
   max-width: 580px;
   line-height: 1.6;
 }
@@ -52,7 +52,7 @@
 }
 .cosmic-message small {
   color: var(--gold);
-  font-size: 8px;
+  font-size: var(--text-2xs);
   letter-spacing: 0.13em;
 }
 .cosmic-message h2 {
@@ -61,7 +61,7 @@
 }
 .cosmic-message p {
   color: #cbc4d1;
-  font-size: 10px;
+  font-size: var(--text-sm);
 }
 .zodiac-profile {
   max-width: 1100px;
@@ -77,7 +77,7 @@
   margin: 13px 0;
 }
 .zodiac-selector > p {
-  font-size: 11px;
+  font-size: var(--text-md);
   line-height: 1.7;
   color: var(--ink-soft);
   max-width: 450px;
@@ -113,7 +113,7 @@
 }
 .zodiac-card > small {
   color: var(--gold);
-  font-size: 8px;
+  font-size: var(--text-2xs);
   letter-spacing: 0.13em;
   margin: 10px;
 }
@@ -123,7 +123,7 @@
 }
 .zodiac-card p {
   color: #d0cad5;
-  font-size: 10px;
+  font-size: var(--text-sm);
   line-height: 1.7;
   max-width: 420px;
   margin: 12px 0;
@@ -149,7 +149,7 @@
   color: var(--lavender-deep);
 }
 .affirmation-card small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--lavender-deep);
   letter-spacing: 0.13em;
 }
@@ -175,14 +175,14 @@
   color: var(--lavender-deep);
 }
 .cosmic-bottom h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 22px;
   font-weight: 400;
   margin: 12px 0 5px;
 }
 .cosmic-bottom p {
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: var(--text-sm);
   line-height: 1.6;
   margin-bottom: 12px;
 }

@@ -57,15 +57,15 @@
   display: block;
 }
 .setting-row b {
-  font-size: 10px;
+  font-size: var(--text-sm);
 }
 .setting-row small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
   margin-top: 3px;
 }
 .settings-note {
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: var(--ink-soft);
 }
 .privacy-box {
@@ -77,6 +77,11 @@
   gap: 10px;
 }
 .privacy-box p {
-  font-size: 9px;
+  font-size: var(--text-xs);
   line-height: 1.6;
 }
+
+/* Language picker */
+.language-field { border: 0; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.language-field legend { font-weight: 700; font-size: var(--text-lg); margin-bottom: 8px; }
+.language-field small { color: var(--ink-soft); font-size: var(--text-xs); line-height: 1.5; }

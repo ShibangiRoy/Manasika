@@ -8,11 +8,11 @@
   margin-top: 35px;
 }
 .reflection-callout small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--lavender-deep);
 }
 .reflection-callout h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 23px;
   font-weight: 400;
   margin: 6px 0 16px;
@@ -51,7 +51,7 @@
   color: var(--lavender-deep);
 }
 .prompt-strip small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--lavender-deep);
   letter-spacing: 0.1em;
 }
@@ -63,7 +63,7 @@
   margin-left: auto;
   border: 0;
   background: transparent;
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: var(--lavender-deep);
   cursor: pointer;
 }
@@ -74,13 +74,13 @@
   padding: 27px;
 }
 .journal-editor > span {
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: var(--ink-soft);
 }
 .journal-editor input {
   border: 0;
   outline: 0;
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 27px;
   margin: 20px 0 12px;
 }
@@ -90,7 +90,7 @@
   resize: none;
   flex: 1;
   line-height: 1.9;
-  font-size: 13px;
+  font-size: var(--text-lg);
   color: var(--ink);
 }
 .journal-editor textarea::placeholder,
@@ -106,7 +106,7 @@
   gap: 20px;
 }
 .journal-footer > div:first-child > span {
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: var(--ink-soft);
   display: block;
   margin-bottom: 8px;
@@ -135,7 +135,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 .entry-side {
   display: flex;
@@ -153,14 +153,14 @@
 }
 .mini-calendar h3,
 .previous-entries h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 18px;
   font-weight: 400;
 }
 .mini-calendar button {
   border: 0;
   background: none;
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--lavender-deep);
 }
 .calendar-mini-grid {
@@ -170,7 +170,7 @@
   margin-top: 14px;
 }
 .calendar-mini-grid b {
-  font-size: 7px;
+  font-size: var(--text-2xs);
   text-align: center;
   color: var(--ink-soft);
 }
@@ -178,7 +178,7 @@
   width: 25px;
   height: 25px;
   border-radius: 50%;
-  font-size: 8px;
+  font-size: var(--text-2xs);
   display: grid;
   place-items: center;
 }
@@ -199,7 +199,7 @@
   padding: 18px;
 }
 .previous-entries > div:first-child > span {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
 }
 .previous-entries article {
@@ -208,15 +208,15 @@
 }
 .previous-entries article small {
   color: var(--ink-soft);
-  font-size: 8px;
+  font-size: var(--text-2xs);
 }
 .previous-entries article h4 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   margin: 4px 0;
 }
 .previous-entries article p {
   color: var(--ink-soft);
-  font-size: 9px;
+  font-size: var(--text-xs);
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -231,7 +231,7 @@
 .previous-entries article button {
   border: 0;
   background: none;
-  font-size: 8px;
+  font-size: var(--text-2xs);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -256,7 +256,7 @@
   margin: 0;
 }
 .checkin-head small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--lavender-deep);
 }
 .checkin-head h2 {
@@ -264,7 +264,7 @@
 }
 .checkin-head p {
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: var(--text-sm);
 }
 .tag-question {
   border-top: 1px solid var(--line);
@@ -272,13 +272,13 @@
   padding-top: 22px;
 }
 .tag-question h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 20px;
   font-weight: 400;
 }
 .tag-question > p {
   color: var(--ink-soft);
-  font-size: 9px;
+  font-size: var(--text-xs);
   margin: 4px 0 12px;
 }
 .tag-question > div {
@@ -293,7 +293,7 @@
   margin-top: 15px;
 }
 .tag-question > label span {
-  font-size: 10px;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 .tag-question textarea {
@@ -323,10 +323,10 @@
   color: var(--sage-deep);
 }
 .recommendation-result h3 {
-  font-size: 12px;
+  font-size: var(--text-base);
 }
 .recommendation-result p {
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: var(--ink-soft);
   margin-top: 3px;
 }
@@ -349,7 +349,7 @@
 }
 .calendar-head small,
 .pattern-card > small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--lavender-deep);
   letter-spacing: 0.1em;
 }
@@ -374,7 +374,7 @@
   margin-top: 20px;
 }
 .calendar-grid > b {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
   text-align: center;
   padding: 7px;
@@ -392,7 +392,7 @@
   position: absolute;
   top: 6px;
   left: 7px;
-  font-size: 8px;
+  font-size: var(--text-2xs);
   font-style: normal;
   color: var(--ink-soft);
 }
@@ -420,16 +420,16 @@
   display: block;
 }
 .day-detail b {
-  font-size: 10px;
+  font-size: var(--text-sm);
 }
 .day-detail small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
 }
 .day-detail button {
   border: 0;
   background: none;
-  font-size: 8px;
+  font-size: var(--text-2xs);
   display: flex;
   align-items: center;
   gap: 3px;
@@ -462,17 +462,17 @@
   background: linear-gradient(var(--lavender), var(--sage));
 }
 .timeline-chart small {
-  font-size: 7px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
 }
 .pattern-card h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 18px;
   font-weight: 400;
 }
 .pattern-card p {
   color: var(--ink-soft);
-  font-size: 9px;
+  font-size: var(--text-xs);
   line-height: 1.6;
   margin-top: 7px;
 }

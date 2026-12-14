@@ -27,7 +27,9 @@
   padding: 7px 0;
   scrollbar-width: none;
 }
-.side-nav button {
+.side-nav a {
+  text-decoration: none;
+  box-sizing: border-box;
   width: 100%;
   border: 0;
   background: transparent;
@@ -38,17 +40,17 @@
   gap: 13px;
   padding: 0 13px;
   color: #77727d;
-  font-size: 11px;
+  font-size: var(--text-md);
   font-weight: 600;
   cursor: pointer;
   margin-bottom: 2px;
   transition: 0.2s;
 }
-.side-nav button:hover {
+.side-nav a:hover {
   background: var(--warm);
   color: var(--ink);
 }
-.side-nav button.active {
+.side-nav a.active {
   background: var(--lavender-pale);
   color: #5b496f;
   box-shadow: inset 3px 0 #8d79ad;
@@ -72,17 +74,17 @@
   place-items: center;
   background: var(--rose-pale);
   color: #79535b;
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
 }
 .profile-card b,
 .profile-card small {
   display: block;
 }
 .profile-card b {
-  font-size: 11px;
+  font-size: var(--text-md);
 }
 .profile-card small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
   margin-top: 3px;
 }
@@ -119,7 +121,7 @@
 }
 .page-header > div > p {
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: var(--text-lg);
   line-height: 1.6;
   max-width: 630px;
 }
@@ -132,7 +134,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
   white-space: nowrap;
 }

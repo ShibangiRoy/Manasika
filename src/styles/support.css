@@ -9,7 +9,7 @@
   color: #8b5962;
 }
 .safety-note p {
-  font-size: 9px;
+  font-size: var(--text-xs);
   line-height: 1.5;
   margin: 7px 0;
 }
@@ -18,7 +18,7 @@
   background: none;
   padding: 0;
   color: #8b5962;
-  font-size: 8px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -41,7 +41,7 @@
   font-size: 22px;
 }
 .emergency-banner p {
-  font-size: 10px;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
   line-height: 1.6;
   margin-top: 4px;
@@ -72,7 +72,7 @@
   margin-bottom: 20px;
 }
 .support-grid article > small {
-  font-size: 7px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
   letter-spacing: 0.1em;
 }
@@ -82,7 +82,7 @@
 }
 .support-grid p {
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: var(--text-sm);
   line-height: 1.7;
   min-height: 68px;
 }
@@ -91,7 +91,7 @@
   border: 0;
   background: none;
   color: var(--lavender-deep);
-  font-size: 10px;
+  font-size: var(--text-sm);
   font-weight: 700;
   text-decoration: none;
   display: flex;
@@ -113,11 +113,11 @@
   margin: 10px 0;
 }
 .seeking-help p {
-  font-size: 10px;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 .seeking-help blockquote {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 21px;
   line-height: 1.5;
   margin: 0;
@@ -148,3 +148,20 @@
   color: var(--lavender-deep);
   font-weight: 700;
 }
+
+/* "Plan what to say" builder */
+.support-script { display: grid; gap: 16px; }
+.support-script fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.support-script legend { font-weight: 700; font-size: var(--text-lg); margin-bottom: 6px; }
+.support-script-preview { padding: 14px 16px; border-radius: var(--radius-sm); background: var(--lavender-pale); }
+.support-script-preview small { color: var(--lavender-deep); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--text-sm); }
+.support-script-preview p { margin: 6px 0 0; line-height: 1.6; }
+
+/* Contact form */
+.contact-form { display: grid; gap: 14px; width: 100%; max-width: 560px; text-align: left; margin-top: 8px; }
+.contact-form fieldset { border: 0; padding: 0; margin: 0; }
+.contact-form legend { font-weight: 700; font-size: var(--text-lg); margin-bottom: 8px; }
+.contact-note { margin: 0; font-size: var(--text-base); color: var(--ink-soft); line-height: 1.55; }
+.contact-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.contact-hint { color: var(--ink-soft); font-size: var(--text-base); }
+.btn.is-disabled { opacity: 0.45; pointer-events: none; }

@@ -1,21 +1,24 @@
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { AccountSync } from "./components/AccountSync";
 import { AppShell } from "./components/AppShell";
+import { CosmicOff } from "./components/CosmicOff";
+import { useFeedback } from "./components/Feedback";
+import { PageSkeleton } from "./components/PageSkeleton";
+import { RouteAnnouncer, SkipLink, useRouteFocus } from "./components/RouteFocus";
 import { Settings } from "./components/Settings";
 import { defaultProfile } from "./data/profile";
 import { localDateKey, todayKey, useCurrentTime } from "./lib/dates";
+import { AstrologyGraph, Auth, Community, Companion, Cosmic, Creative, MaximalAstrologyGraph, TarotZone, ZodiacAtlas } from "./lib/lazyPages";
+import { navigate, titleFor, useRoute } from "./lib/router";
+import { resetPreferences, usePreferences } from "./lib/preferences";
 import { recordActivity, useSavedState } from "./lib/storage";
-import { Community } from "./pages/Community";
-import { Companion } from "./pages/Companion";
+import { useDailyReminder } from "./lib/useDailyReminder";
 import { ContactPage } from "./pages/Contact";
-import { AstrologyGraph, MaximalAstrologyGraph } from "./pages/cosmic/AstrologyGraph";
-import { Cosmic } from "./pages/cosmic/Cosmic";
-import { TarotZone } from "./pages/cosmic/TarotZone";
-import { ZodiacAtlas } from "./pages/cosmic/ZodiacAtlas";
-import { Creative } from "./pages/creative/Creative";
 import { Dashboard } from "./pages/Dashboard";
 import { Discover } from "./pages/Discover";
 import { Growth } from "./pages/Growth";
 import { Landing } from "./pages/Landing";
+import { NotFound } from "./pages/NotFound";
 import { MoodJourney } from "./pages/MoodJourney";
 import { Onboarding } from "./pages/Onboarding";
 import { Peace } from "./pages/Peace";
@@ -24,10 +27,12 @@ import { Scenario } from "./pages/Scenario";
 import { StudentLife } from "./pages/StudentLife";
 import { Support } from "./pages/Support";
 import { warmCreativeApi } from "./services/creativeMediaApi";
-import { type ActivityItem, type CommunityPost, type MoodCheckIn, type Page, type UserProfile } from "./types";
+import { type ActivityItem, type CheckInUpdate, type CommunityPost, type MoodCheckIn, type Page, type UserProfile } from "./types";
 
 export default function App() {
-  const [page, setPageState] = useState<Page>("home");
+  const route = useRoute();
+  const page = route.page;
+  const announcement = useRouteFocus(page, titleFor(page));
   useEffect(() => { void warmCreativeApi(); }, []);
   const currentTime = useCurrentTime();
   const [profile, setProfile] = useSavedState<UserProfile>("manasika.profile.v1", defaultProfile);
@@ -41,30 +46,40 @@ export default function App() {
     setMood(checkIns.find((item) => item.date === activeDay)?.mood ?? null);
   }, [activeDay, checkIns]);
   const [settings, setSettings] = useState(false);
+  const preferences = usePreferences();
+  const { toast } = useFeedback();
+  const remind = useCallback((message: string, goTo: Page) => toast({ tone: "info", message, action: { label: "Check in", onClick: () => navigate(goTo) } }), [toast]);
+  useDailyReminder(checkIns, remind);
   const logActivity = (action: string, area: string) => recordActivity(setActivity, action, area);
-  const saveCheckIn = (entry: Omit<MoodCheckIn, "id" | "date">) => {
+  /** Saves today's check-in, merging into any existing entry so a mood-only update never erases tags or notes. */
+  const saveCheckIn = (entry: CheckInUpdate) => {
     const date = todayKey();
     setCheckIns((items) => {
-      const next = items.filter((item) => item.date !== date);
-      return [...next, { ...entry, id: date, date }].sort((a, b) => a.date.localeCompare(b.date)).slice(-365);
+      const existing = items.find((item) => item.date === date);
+      const merged: MoodCheckIn = {
+        id: date,
+        date,
+        mood: entry.mood,
+        tags: entry.tags ?? existing?.tags ?? [],
+        note: entry.note ?? existing?.note ?? "",
+      };
+      return [...items.filter((item) => item.date !== date), merged].sort((a, b) => a.date.localeCompare(b.date)).slice(-365);
     });
     setMood(entry.mood);
     logActivity("Saved a mood check-in", "Mood Journey");
   };
-  const setPage = (p: Page) => {
-    setPageState(p);
-    if (p !== page) logActivity("Opened a section", p);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  // Navigation isn't logged as activity: My Growth shows meaningful moments, not clicks.
+  const setPage = (p: Page) => navigate(p);
   const finishOnboarding = (nextProfile: UserProfile) => {
     setProfile(nextProfile);
     logActivity("Completed preferences", "Onboarding");
     setPage("dashboard");
   };
+  const cosmicPages: Page[] = ["cosmic", "zodiac-atlas", "tarot", "astro-graph", "astro-graph-maximal"];
   let content: React.ReactNode;
     switch (page) {
       case "dashboard":
-        content = <Dashboard setPage={setPage} mood={mood} setMood={(nextMood) => saveCheckIn({ mood: nextMood, tags: [], note: "" })} profile={profile} checkIns={checkIns} />;
+        content = <Dashboard setPage={setPage} mood={mood} setMood={(nextMood) => saveCheckIn({ mood: nextMood })} profile={profile} checkIns={checkIns} />;
         break;
       case "discover":
         content = <Discover setPage={setPage} />;
@@ -117,17 +132,25 @@ export default function App() {
       case "community":
         content = <Community profile={profile} posts={posts} setPosts={setPosts} joinedGroups={joinedGroups} setJoinedGroups={setJoinedGroups} onActivity={(action) => logActivity(action, "Community")} />;
         break;
+      case "not-found":
+        content = <NotFound setPage={setPage} />;
+        break;
       default:
         content = null;
     }
-  if (page === "home") return <Landing setPage={setPage} />;
-  if (page === "onboarding") return <Onboarding finish={finishOnboarding} />;
+  if (!preferences.cosmicEnabled && page !== "not-found" && cosmicPages.includes(page)) content = <CosmicOff />;
+  if (page === "home") return <><SkipLink /><Landing setPage={setPage} /><RouteAnnouncer message={announcement} /><AccountSync /></>;
+  if (page === "auth") return <><SkipLink /><Suspense fallback={<PageSkeleton />}><Auth onExit={() => setPage("home")} /></Suspense><RouteAnnouncer message={announcement} /><AccountSync /></>;
+  if (page === "onboarding") return <><SkipLink /><Onboarding finish={finishOnboarding} onExit={() => setPage("home")} /><RouteAnnouncer message={announcement} /><AccountSync /></>;
   return (
     <>
+      <SkipLink />
+      <RouteAnnouncer message={announcement} />
+      <AccountSync />
       <AppShell page={page} setPage={setPage} openSettings={() => setSettings(true)} profile={profile}>
-        {content}
+        <Suspense fallback={<PageSkeleton />}>{content}</Suspense>
       </AppShell>
-      {settings && <Settings close={() => setSettings(false)} profile={profile} setProfile={setProfile} checkIns={checkIns} activity={activity} clearLocalData={() => { Object.keys(localStorage).filter((key) => key.startsWith("manasika.")).forEach((key) => localStorage.removeItem(key)); setCheckIns([]); setPosts([]); setJoinedGroups([]); setActivity([]); setProfile(defaultProfile); setMood(null); }} />}
+      {settings && <Settings close={() => setSettings(false)} profile={profile} setProfile={setProfile} activity={activity} clearLocalData={() => { Object.keys(localStorage).filter((key) => key.startsWith("manasika.")).forEach((key) => localStorage.removeItem(key)); resetPreferences(); setCheckIns([]); setPosts([]); setJoinedGroups([]); setActivity([]); setProfile(defaultProfile); setMood(null); }} />}
     </>
   );
 }

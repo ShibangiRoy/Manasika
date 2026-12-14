@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 9px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 .peace-tabs {
@@ -78,7 +78,7 @@
   z-index: 2;
 }
 .breathing-orb b {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 25px;
   font-weight: 400;
 }
@@ -96,7 +96,7 @@
 .practice-copy > p {
   color: #c9c5cf;
   line-height: 1.8;
-  font-size: 11px;
+  font-size: var(--text-md);
   max-width: 450px;
 }
 .duration-row {
@@ -106,7 +106,7 @@
   margin: 25px 0 18px;
 }
 .duration-row > span {
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: #c9c5cf;
   margin-right: 5px;
 }
@@ -136,7 +136,7 @@
   background: rgba(183, 167, 217, 0.12);
 }
 .ground-visual span {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 100px;
   line-height: 0.8;
   color: var(--lavender);
@@ -198,10 +198,30 @@
   flex: 1;
 }
 .peace-library h3 {
-  font-size: 11px;
+  font-size: var(--text-md);
 }
 .peace-library p {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
   margin-top: 3px;
+}
+
+/* Breathing circle follows the practice clock: it grows on the in-breath, holds, and settles on the out-breath. */
+.breathing-orb.running:after { animation: none; }
+.breathing-orb:after { transform: scale(var(--breath-scale, 1)); transition: transform var(--breath-seconds, 4s) cubic-bezier(0.45, 0, 0.55, 1); }
+.sound-control { cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+.sound-control.on { background: var(--sage-pale); color: var(--sage-deep); }
+.practice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.practice-progress { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; margin: 4px 0 6px; }
+.practice-progress i { display: block; height: 100%; background: var(--lavender); border-radius: inherit; transition: width 0.25s linear; }
+.mindful-visual { position: relative; }
+.mindful-progress { position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); transform: rotate(-90deg); pointer-events: none; }
+.mindful-progress circle { fill: none; stroke-width: 2; stroke: rgba(183, 167, 217, 0.2); }
+.mindful-progress circle + circle { stroke: var(--lavender); stroke-linecap: round; stroke-dasharray: 289; transition: stroke-dashoffset 0.25s linear; }
+.mindful-visual[data-running="true"] .icon { animation: soft-breathe 6s ease-in-out infinite; }
+@keyframes soft-breathe { 50% { transform: scale(1.08); } }
+.peace-library button[aria-pressed="true"] { border-color: var(--lavender); box-shadow: 0 0 0 3px rgba(183, 167, 217, 0.25); }
+@media (prefers-reduced-motion: reduce) {
+  .breathing-orb:after { transition: none; }
+  .mindful-visual[data-running="true"] .icon { animation: none; }
 }

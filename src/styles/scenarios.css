@@ -7,7 +7,7 @@
   align-items: center;
   gap: 15px;
   margin-bottom: 13px;
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: var(--ink-soft);
 }
 .scenario-progress > div {
@@ -35,7 +35,7 @@
   padding: 35px;
 }
 .scenario-context > span {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   letter-spacing: 0.12em;
   color: var(--lavender-deep);
 }
@@ -47,7 +47,7 @@
 .scenario-context p {
   max-width: 760px;
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: var(--text-md);
   line-height: 1.7;
 }
 .scenario-question {
@@ -81,11 +81,11 @@
   display: grid;
   place-items: center;
   background: var(--warm);
-  font-size: 9px;
+  font-size: var(--text-xs);
   flex: 0 0 auto;
 }
 .scenario-question button p {
-  font-size: 10px;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 .scenario-question button > .icon {
@@ -103,17 +103,17 @@
   gap: 12px;
 }
 .scenario-feedback small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--sage-deep);
 }
 .scenario-feedback h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 20px;
   font-weight: 400;
 }
 .scenario-feedback > p {
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: var(--text-sm);
   line-height: 1.6;
   margin: 12px 0;
 }
@@ -127,10 +127,29 @@
   border-top: 1px solid rgba(95, 119, 95, 0.18);
   padding-top: 12px;
   margin-top: 12px;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 .scenario-footer {
   padding: 20px 35px;
   display: flex;
   justify-content: space-between;
 }
+
+/* Per-option feedback cues, recap and footer (Scenario Simulator rebuild) */
+.scenario-feedback { border-left: 4px solid var(--lavender); animation: rise-in 0.35s var(--ease-out, ease-out) both; }
+.scenario-feedback.approach-open { border-left-color: var(--sage-deep); }
+.scenario-feedback.approach-partial { border-left-color: var(--gold); }
+.scenario-feedback.approach-avoid { border-left-color: var(--lavender); }
+.scenario-feedback.approach-react { border-left-color: var(--rose); }
+.scenario-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.scenario-footer-actions { display: flex; gap: 8px; }
+.scenario-recap { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: recap; }
+.scenario-recap li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: white; }
+.scenario-recap small { grid-column: 1 / -1; color: var(--ink-soft); font-size: var(--text-md); text-transform: uppercase; letter-spacing: 0.06em; }
+.scenario-recap b { font-size: 14px; font-weight: 600; }
+.approach { justify-self: end; padding: 4px 10px; border-radius: 999px; font-size: var(--text-md); font-weight: 700; white-space: nowrap; }
+.approach-open { background: var(--sage-pale); color: var(--sage-deep); }
+.approach-partial { background: #fbf1d8; color: #8a6a1d; }
+.approach-avoid { background: var(--lavender-pale); color: var(--lavender-deep); }
+.approach-react { background: var(--rose-pale); color: #9a4f55; }
+@media (prefers-reduced-motion: reduce) { .scenario-feedback { animation: none; } }

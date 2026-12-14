@@ -1,3 +1,5 @@
+import { getAuthState, getIdToken, subscribeAuth, whenAuthReady } from "../lib/auth";
+
 export type CreativeMediaItem = {
   id: string;
   prompt: string;
@@ -41,11 +43,13 @@ export function warmCreativeApi() {
       for (const delay of delays) {
         if (delay) await new Promise((resolve) => window.setTimeout(resolve, delay));
         try {
-          const response = await fetch(`${apiBase}/healthz`, {
-            cache: "no-store",
-            signal: AbortSignal.timeout(12_000),
-          });
-          if (response.ok) return true;
+          // No abort signal: an aborted request logs a console error on every page. Instead
+          // we stop waiting after 12 s and let the request finish quietly in the background.
+          const ok = await Promise.race([
+            fetch(`${apiBase}/healthz`, { cache: "no-store" }).then((response) => response.ok).catch(() => false),
+            new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 12_000)),
+          ]);
+          if (ok) return true;
         } catch {
           // Render may still be waking or restarting. Continue with a bounded retry.
         }
@@ -56,7 +60,18 @@ export function warmCreativeApi() {
   return warmupPromise;
 }
 
+/** An error response from the API, with its HTTP status (e.g. 429 for rate limits). */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function apiRequest<T>(url: string, init?: RequestInit, retried = false): Promise<T> {
+  // Every call except the session handshake waits for a session, so parallel requests on a
+  // first visit don't race ahead without a token (and log 401s).
+  if (url !== "/api/creative/session") await startCreativeSession();
   const headers = new Headers(init?.headers);
   const token = localStorage.getItem(sessionStorageKey);
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -72,21 +87,66 @@ async function apiRequest<T>(url: string, init?: RequestInit, retried = false): 
     return apiRequest<T>(url, init, true);
   }
   const body = await response.json().catch(() => ({})) as { error?: string };
-  if (!response.ok) throw new Error(body.error || `Creative media request failed (${response.status}).`);
+  if (!response.ok) throw new ApiError(body.error || `Request failed (${response.status}).`, response.status);
   return body as T;
+}
+
+/** Which account the stored session token belongs to ("" for a guest). Kept with the token so it survives reloads. */
+const sessionOwnerKey = "manasika-creative-media-session-owner";
+function storedOwner() {
+  try { return localStorage.getItem(sessionOwnerKey) ?? ""; } catch { return ""; }
+}
+
+// Signing in or out switches the archive: drop the session so the next call starts the right one.
+subscribeAuth(() => {
+  const { user, status } = getAuthState();
+  if (status === "loading") return;
+  const owner = user?.uid ?? "";
+  if (owner === storedOwner()) return;
+  sessionPromise = null;
+  // A guest token is kept on sign-in so the API can move the guest archive into the account.
+  // An account's token is never reused after signing out or switching accounts.
+  if (storedOwner()) {
+    try {
+      localStorage.removeItem(sessionStorageKey);
+      localStorage.removeItem(sessionOwnerKey);
+    } catch { /* ignore */ }
+  }
+});
+
+/** Deletes a signed-in account's creative archive (part of deleting the account). */
+export async function deleteAccountArchive(idToken: string) {
+  const response = await fetch(`${apiBase}/api/creative/account`, {
+    method: "DELETE",
+    headers: { "X-Firebase-Token": idToken },
+    credentials: apiBase ? "omit" : "same-origin",
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({})) as { error?: string };
+    throw new ApiError(body.error || `Request failed (${response.status}).`, response.status);
+  }
+  try {
+    localStorage.removeItem(sessionStorageKey);
+    localStorage.removeItem(sessionOwnerKey);
+  } catch { /* ignore */ }
 }
 
 export function startCreativeSession() {
   if (!sessionPromise) {
-    sessionPromise = apiRequest<{ ready: boolean; accountType: string; token: string }>("/api/creative/session")
-      .then((session) => {
-        localStorage.setItem(sessionStorageKey, session.token);
-        return session;
-      })
-      .catch((error) => {
-        sessionPromise = null;
-        throw error;
-      });
+    sessionPromise = (async () => {
+      const { user } = await whenAuthReady();
+      const idToken = user ? await getIdToken() : null;
+      const session = await apiRequest<{ ready: boolean; accountType: string; token: string }>(
+        "/api/creative/session",
+        idToken ? { headers: { "X-Firebase-Token": idToken } } : undefined,
+      );
+      localStorage.setItem(sessionStorageKey, session.token);
+      localStorage.setItem(sessionOwnerKey, user?.uid ?? "");
+      return session;
+    })().catch((error) => {
+      sessionPromise = null;
+      throw error;
+    });
   }
   return sessionPromise;
 }
@@ -181,7 +241,8 @@ export async function downloadCreativeFile(id: string) {
  * <img src> cannot send, so the image is fetched here and shown from a temporary blob: URL.
  * The caller must release the URL with URL.revokeObjectURL when done.
  */
-export async function loadCreativeMediaObjectUrl(path: string, retried = false): Promise<string> {
+/** Loads a saved image's bytes from the archive (the file endpoint needs the session token). */
+export async function loadCreativeMediaBlob(path: string, retried = false): Promise<Blob> {
   await startCreativeSession();
   const headers = new Headers();
   const token = localStorage.getItem(sessionStorageKey);
@@ -189,12 +250,16 @@ export async function loadCreativeMediaObjectUrl(path: string, retried = false):
   const response = await fetch(`${apiBase}${path}`, { headers, credentials: apiBase ? "omit" : "same-origin" });
   if (response.status === 401 && !retried) {
     sessionPromise = null;
-    return loadCreativeMediaObjectUrl(path, true);
+    return loadCreativeMediaBlob(path, true);
   }
   if (!response.ok) throw new Error(`Saved image could not be loaded (${response.status}).`);
   const blob = await response.blob();
   if (!blob.type.startsWith("image/")) throw new Error("Saved image has an unexpected format.");
-  return URL.createObjectURL(blob);
+  return blob;
+}
+
+export async function loadCreativeMediaObjectUrl(path: string): Promise<string> {
+  return URL.createObjectURL(await loadCreativeMediaBlob(path));
 }
 
 export function generateCreativeImage(prompt: string) {
@@ -217,14 +282,14 @@ export function deleteCreativeMedia(id: string) {
   return apiRequest<{ deleted: boolean }>(`/api/creative/media/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
-export async function getCompanionMemoryReply(message: string) {
-  await startCreativeSession();
-  const result = await apiRequest<{ reply: string | null; safety?: string }>("/api/creative/companion-reply", {
+export type CompanionTurn = { role: "user" | "assistant"; text: string };
+
+export async function getCompanionMemoryReply(message: string, history: CompanionTurn[] = []) {
+  return apiRequest<{ reply: string | null; safety?: string }>("/api/creative/companion-reply", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, history }),
   });
-  return result.reply;
 }
 
 export async function saveCreativeInput(medium: "image" | "music" | "story", prompt: string, content = "") {

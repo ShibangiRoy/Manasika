@@ -1,62 +1,82 @@
+import { useFeedback } from "./Feedback";
 import { useState } from "react";
-import { type ActivityItem, type MoodCheckIn, type UserProfile } from "../types";
+import { useAuth } from "../lib/auth";
+import { AccountSettings } from "./AccountSettings";
+import { languages, useT } from "../lib/i18n";
+import { updatePreferences, usePreferences } from "../lib/preferences";
+import { type ActivityItem, type UserProfile } from "../types";
 import { Icon } from "./Icon";
 import { Button, Modal, Tag } from "./ui";
 
-export function Settings({ close, profile, setProfile, checkIns, activity, clearLocalData }: { close: () => void; profile: UserProfile; setProfile: React.Dispatch<React.SetStateAction<UserProfile>>; checkIns: MoodCheckIn[]; activity: ActivityItem[]; clearLocalData: () => void }) {
+export function Settings({ close, profile, setProfile, activity, clearLocalData }: { close: () => void; profile: UserProfile; setProfile: React.Dispatch<React.SetStateAction<UserProfile>>; activity: ActivityItem[]; clearLocalData: () => void }) {
+  const { toast, confirm } = useFeedback();
+  const t = useT();
+  const account = useAuth();
+  const signedIn = account.status === "signed-in";
   const [tab, setTab] = useState("Preferences");
+  const preferences = usePreferences();
+  const toggleReminder = async (enabled: boolean) => {
+    if (!enabled) { updatePreferences({ reminderEnabled: false }); return; }
+    if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+    updatePreferences({ reminderEnabled: true });
+    toast({ message: t("Reminder on.") + ("Notification" in window && Notification.permission !== "granted" ? " " + t("Notifications are blocked, so it will appear inside Manasika instead.") : "") });
+  };
   return (
-    <Modal title="Your preferences" close={close}>
+    <Modal title={t("Your preferences")} close={close}>
       <div className="settings-tabs">
-        {["Preferences", "Reminders", "Privacy & data"].map((t) => (
-          <Tag key={t} active={tab === t} onClick={() => setTab(t)}>
-            {t}
+        {[...(signedIn ? ["Account"] : []), "Preferences", "Reminders", "Privacy & data"].map((label) => (
+          <Tag key={label} active={tab === label} onClick={() => setTab(label)}>
+            {t(label)}
           </Tag>
         ))}
       </div>
+      {tab === "Account" && account.status === "signed-in" && <AccountSettings user={account.user} close={close} />}
       {tab === "Preferences" && (
         <div className="settings-body">
           <label className="field">
-            <span>Preferred name</span>
-            <input value={profile.name} onChange={(event) => setProfile((p) => ({ ...p, name: event.target.value }))} placeholder="Your preferred name" />
-          </label>
-          <label className="field">
-            <span>Language</span>
-            <select defaultValue="English">
-              <option>English</option>
-              <option>Hindi</option>
-              <option>Bengali</option>
-            </select>
+            <span>{t("Preferred name")}</span>
+            <input value={profile.name} onChange={(event) => setProfile((p) => ({ ...p, name: event.target.value }))} placeholder={t("Your preferred name")} />
           </label>
           <label className="setting-row">
             <span>
-              <b>Cosmic Corner</b>
-              <small>Keep astrology separate from wellness recommendations</small>
+              <b>{t("Cosmic Corner")}</b>
+              <small>{t("Show astrology and tarot in the menu and on My Space. Turn off to hide it everywhere.")}</small>
             </span>
             <span className="switch">
-              <input type="checkbox" defaultChecked />
+              <input type="checkbox" role="switch" checked={preferences.cosmicEnabled} onChange={(event) => { updatePreferences({ cosmicEnabled: event.target.checked }); toast({ message: t(event.target.checked ? "Cosmic Corner is back in your menu." : "Cosmic Corner is hidden.") }); }} />
               <i />
             </span>
           </label>
+          <fieldset className="language-field">
+            <legend>{t("Language")}</legend>
+            <div className="kicker">
+              {languages.map((language) => (
+                <Tag key={language.id} active={preferences.language === language.id} onClick={() => updatePreferences({ language: language.id })}>
+                  <span lang={language.id}>{language.native}</span>
+                </Tag>
+              ))}
+            </div>
+            <small>{t("Menus, My Space, check-ins, the companion and support are translated. Articles and practices are in English for now.")}</small>
+          </fieldset>
         </div>
       )}
       {tab === "Reminders" && (
         <div className="settings-body">
           <label className="setting-row">
             <span>
-              <b>Daily check-in reminder</b>
-              <small>A single gentle reminder at your chosen time</small>
+              <b>{t("Daily check-in reminder")}</b>
+              <small>{t("One gentle nudge at your chosen time if you haven’t checked in yet. Works while Manasika is open in a browser tab.")}</small>
             </span>
             <span className="switch">
-              <input type="checkbox" defaultChecked />
+              <input type="checkbox" role="switch" checked={preferences.reminderEnabled} onChange={(event) => void toggleReminder(event.target.checked)} />
               <i />
             </span>
           </label>
           <label className="field">
-            <span>Reminder time</span>
-            <input type="time" defaultValue="20:00" />
+            <span>{t("Reminder time")}</span>
+            <input type="time" value={preferences.reminderTime} disabled={!preferences.reminderEnabled} onChange={(event) => updatePreferences({ reminderTime: event.target.value || "20:00" })} />
           </label>
-          <p className="settings-note">We won’t repeatedly notify you if you don’t respond.</p>
+          <p className="settings-note">{t("At most one reminder a day — we won’t keep nudging if you don’t respond.")}</p>
         </div>
       )}
       {tab === "Privacy & data" && (
@@ -64,19 +84,23 @@ export function Settings({ close, profile, setProfile, checkIns, activity, clear
           <div className="privacy-box">
             <Icon name="lock" />
             <p>
-              <b>Your reflections and check-ins are private.</b>
+              <b>{t("Your reflections and check-ins are private.")}</b>
               <br />
-              This prototype stores profile, check-ins, reflections, posts, and activity on this device only. Community drafts are not shared or synced with other people.
+              {signedIn
+                ? t("Your profile, check-ins, reflections, goals and notes are saved to your account so they follow you across devices. Only you can read them.")
+                : t("Your profile, check-ins, reflections, goals and notes are stored in this browser only. Community drafts are not shared with other people.")}
             </p>
           </div>
-          {profile.insightsEnabled && <section className="activity-log"><h3>Private activity log</h3><p>Section visits and saved check-ins from this browser. Message and journal contents are not included.</p>{activity.length ? <ul>{activity.slice(0, 20).map((item) => <li key={item.id}><span>{item.action} · {item.area}</span><small>{new Date(item.date).toLocaleString()}</small></li>)}</ul> : <small>No activity recorded yet.</small>}</section>}
+          {profile.insightsEnabled && <section className="activity-log"><h3>Private activity log</h3><p>Saved check-ins, reflections and onboarding from this browser. Message and journal contents are not included.</p>{activity.length ? <ul>{activity.slice(0, 20).map((item) => <li key={item.id}><span>{item.action} · {item.area}</span><small>{new Date(item.date).toLocaleString()}</small></li>)}</ul> : <small>No activity recorded yet.</small>}</section>}
           <Button
             variant="secondary"
             onClick={() => {
-              const file = new Blob(
-                [JSON.stringify({ profile, checkIns, activity, reflections: JSON.parse(localStorage.getItem("manasika.reflections.v1") || "[]"), posts: JSON.parse(localStorage.getItem("manasika.community.posts.v1") || "[]"), joinedGroups: JSON.parse(localStorage.getItem("manasika.community.groups.v1") || "[]") }, null, 2)],
-                { type: "application/json" },
-              );
+              const data: Record<string, unknown> = { exportedAt: new Date().toISOString() };
+              if (account.status === "signed-in") data.account = { uid: account.user.uid, email: account.user.email, displayName: account.user.displayName, emailVerified: account.user.emailVerified, signInMethods: account.user.providers };
+              for (const key of Object.keys(localStorage).filter((item) => item.startsWith("manasika.")).sort()) {
+                try { data[key] = JSON.parse(localStorage.getItem(key) ?? "null"); } catch { data[key] = localStorage.getItem(key); }
+              }
+              const file = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
               const link = document.createElement("a");
               link.href = URL.createObjectURL(file);
               link.download = "manasika-data.json";
@@ -84,24 +108,29 @@ export function Settings({ close, profile, setProfile, checkIns, activity, clear
               URL.revokeObjectURL(link.href);
             }}
           >
-            Export my data
+            {t("Export my data")}
           </Button>
           <Button
             variant="ghost"
-            onClick={() =>
-              window.confirm("Delete all Manasika data saved in this browser? This cannot be undone.") && clearLocalData()
-            }
+            onClick={async () => {
+              const ok = await confirm({ title: t("Delete all local data?"), message: t("Your check-ins, reflections, goals and preferences saved in this browser will be permanently deleted. This can’t be undone."), confirmLabel: t("Delete everything"), cancelLabel: t("Cancel"), danger: true });
+              if (!ok) return;
+              clearLocalData();
+              toast({ message: t("All local data was deleted.") });
+            }}
           >
-            Delete all local data
+            {t("Delete all local data")}
           </Button>
           <p className="settings-note">
-            Your check-ins, reflections and preferences are stored only in this browser and are not encrypted. On a shared or
-            school computer, delete your local data when you finish.
+            {signedIn
+              ? t("On a shared or school computer, sign out when you finish — that removes your data from this browser while keeping it safe in your account.")
+              : t("Your check-ins, reflections and preferences are stored only in this browser and are not encrypted. On a shared or school computer, delete your local data when you finish.")}
           </p>
         </div>
       )}
       <div className="modal-actions">
-        <Button onClick={close}>Save preferences</Button>
+        <small className="settings-autosave"><Icon name="check" size={14} /> {t("Changes save automatically")}</small>
+        <Button onClick={close}>{t("Done")}</Button>
       </div>
     </Modal>
   );

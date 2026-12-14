@@ -1,8 +1,8 @@
 import {
   crisisReply, isCrisisMessage, isMedicalRequest, isUsableSupportReply, literatureIntentPattern,
-  medicalReply, personalSupportIntentPattern, psychologyLearningIntentPattern,
+  medicalReply, noMatchReply, personalSupportIntentPattern, psychologyLearningIntentPattern,
 } from "../../shared/companionSafety.js";
-import { getCompanionMemoryReply } from "./creativeMediaApi";
+import { ApiError, type CompanionTurn, getCompanionMemoryReply } from "./creativeMediaApi";
 
 type SupportPair = { enhanced_prompt: string; enhanced_completion: string };
 type StoredSupportPair = SupportPair & { id: number };
@@ -152,20 +152,33 @@ function conciseSupportText(completion: string): string {
   return selected.join(" ");
 }
 
-export async function getCompanionDatasetReply(message: string): Promise<string | null> {
-  if (isCrisisMessage(message)) return crisisReply;
-  if (isMedicalRequest(message)) return medicalReply;
-  const literatureQuestion = (literatureIntentPattern.test(message) || psychologyLearningIntentPattern.test(message))
-    && !personalSupportIntentPattern.test(message);
+export type CompanionReply = {
+  text: string;
+  /** ok: AI reply · safety: fixed crisis/medical reply · offline: browser fallback · rate-limited · no-match */
+  kind: "ok" | "safety" | "offline" | "rate-limited" | "no-match";
+};
+
+const offlineLiteratureReply = "I can’t reach my literature memory right now, so I won’t guess. Please try again in a moment.";
+
+/**
+ * Gets a Companion reply. Crisis and medical messages are answered immediately (even offline).
+ * If the API is unreachable, a reply from the browser's copy of the support dataset is used and
+ * marked as offline; rate limits are reported as such rather than hidden.
+ */
+export async function getCompanionReply(message: string, history: CompanionTurn[] = []): Promise<CompanionReply> {
+  if (isCrisisMessage(message)) return { text: crisisReply, kind: "safety" };
+  if (isMedicalRequest(message)) return { text: medicalReply, kind: "safety" };
   try {
-    const persistentReply = await getCompanionMemoryReply(message);
-    if (persistentReply) return persistentReply;
-  } catch {
-    // Keep the existing browser-side dataset available when the backend is offline.
+    const result = await getCompanionMemoryReply(message, history);
+    if (!result.reply) return { text: noMatchReply, kind: "no-match" };
+    return { text: result.reply, kind: result.safety === "crisis" || result.safety === "medical" ? "safety" : "ok" };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 429) return { text: error.message, kind: "rate-limited" };
+    // Offline or server error: fall back to the support dataset kept in this browser.
+    const literatureQuestion = (literatureIntentPattern.test(message) || psychologyLearningIntentPattern.test(message)) && !personalSupportIntentPattern.test(message);
+    if (literatureQuestion) return { text: offlineLiteratureReply, kind: "offline" };
+    const pairs = await loadPairs();
+    const match = retrieveResponse(message, pairs);
+    return { text: (match && conciseSupportText(match.enhanced_completion)) || noMatchReply, kind: "offline" };
   }
-  if (literatureQuestion) return null;
-  const pairs = await loadPairs();
-  const match = retrieveResponse(message, pairs);
-  if (!match) return null;
-  return conciseSupportText(match.enhanced_completion) || null;
 }

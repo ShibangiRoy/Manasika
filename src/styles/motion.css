@@ -1,0 +1,177 @@
+/* Motion system: tokens, page transitions, entrances and micro-interactions.
+   Loaded last. Everything here is disabled under prefers-reduced-motion (see the end). */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 140ms;
+  --dur: 240ms;
+  --dur-slow: 420ms;
+  --rise: 10px;
+}
+
+/* ---------- Page transitions (View Transitions API) ----------
+   The sidebar stays put; only the page content animates. Browsers without the API
+   get the CSS entrance animation below instead. */
+.app-main {
+  view-transition-name: page;
+}
+::view-transition-old(page) {
+  animation: page-out var(--dur-fast) var(--ease-in-out) both;
+}
+::view-transition-new(page) {
+  animation: page-in var(--dur-slow) var(--ease-out) both;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur);
+  animation-timing-function: var(--ease-in-out);
+}
+@keyframes page-out {
+  to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(var(--rise)); }
+}
+
+/* Fallback when View Transitions aren't supported: animate the page as it mounts. */
+@supports not (view-transition-name: page) {
+  .page {
+    animation: page-in var(--dur-slow) var(--ease-out) both;
+  }
+}
+
+/* ---------- Staggered entrances ----------
+   Direct children of a page rise in one after another when the page mounts. */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(var(--rise)); }
+}
+.page > *,
+.landing-page main > section > *,
+.onboarding-page .onboard-card {
+  animation: rise-in var(--dur-slow) var(--ease-out) both;
+}
+.page > :nth-child(1) { animation-delay: 0ms; }
+.page > :nth-child(2) { animation-delay: 50ms; }
+.page > :nth-child(3) { animation-delay: 100ms; }
+.page > :nth-child(4) { animation-delay: 150ms; }
+.page > :nth-child(5) { animation-delay: 200ms; }
+.page > :nth-child(n + 6) { animation-delay: 250ms; }
+
+/* Cards inside grids stagger too, a little faster. */
+.page :is([class*="-grid"], [class*="-list"]) > :is(article, a, button, li, div) {
+  animation: rise-in var(--dur-slow) var(--ease-out) both;
+}
+.page :is([class*="-grid"], [class*="-list"]) > :nth-child(2) { animation-delay: 40ms; }
+.page :is([class*="-grid"], [class*="-list"]) > :nth-child(3) { animation-delay: 80ms; }
+.page :is([class*="-grid"], [class*="-list"]) > :nth-child(4) { animation-delay: 120ms; }
+.page :is([class*="-grid"], [class*="-list"]) > :nth-child(5) { animation-delay: 160ms; }
+.page :is([class*="-grid"], [class*="-list"]) > :nth-child(n + 6) { animation-delay: 200ms; }
+
+/* ---------- Micro-interactions ---------- */
+.btn {
+  transition:
+    transform var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    opacity var(--dur) var(--ease-out);
+}
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(51, 49, 59, 0.14);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  transition-duration: var(--dur-fast);
+}
+.icon-btn {
+  transition: transform var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.icon-btn:hover { transform: scale(1.06); }
+.icon-btn:active { transform: scale(0.94); }
+
+/* Clickable cards lift; static cards don't. */
+:is(a, button)[class*="card"]:not(.profile-card) {
+  transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+:is(a, button)[class*="card"]:not(.profile-card):hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+:is(a, button)[class*="card"]:not(.profile-card):active {
+  transform: translateY(-1px) scale(0.99);
+}
+.profile-card {
+  transition: background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+.profile-card:hover { box-shadow: var(--shadow-sm); }
+
+/* Chips and tags */
+.tag,
+button.tag,
+[class*="chip"] {
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+button.tag:active,
+button[class*="chip"]:active { transform: scale(0.95); }
+
+/* Navigation */
+.side-nav a {
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), padding var(--dur) var(--ease-out);
+}
+.side-nav a:hover:not(.active) { padding-left: 17px; }
+.side-nav a .icon { transition: transform var(--dur) var(--ease-spring); }
+.side-nav a:hover .icon { transform: scale(1.12); }
+.bottom-nav a .icon { transition: transform var(--dur) var(--ease-spring); }
+.bottom-nav a.active .icon { transform: translateY(-2px); }
+
+/* Mobile drawer and scrim */
+.sidebar { transition: transform var(--dur-slow) var(--ease-out); }
+.scrim { animation: fade-in var(--dur) var(--ease-out) both; }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Focus rings grow in rather than snapping */
+:focus-visible {
+  transition: outline-offset var(--dur-fast) var(--ease-out);
+}
+
+/* Form fields */
+input, textarea, select {
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+
+/* ---------- Modals ---------- */
+.modal-backdrop { animation: fade-in var(--dur) var(--ease-out) both; }
+.modal-backdrop[data-state="closing"] { animation: fade-out var(--dur) var(--ease-in-out) both; }
+.modal { animation: modal-in var(--dur-slow) var(--ease-spring) both; }
+.modal[data-state="closing"] { animation: modal-out var(--dur) var(--ease-in-out) both; }
+.modal:focus { outline: none; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+@keyframes modal-out { to { opacity: 0; transform: translateY(10px) scale(0.98); } }
+
+/* ---------- Toasts ---------- */
+.toast { animation: toast-in var(--dur-slow) var(--ease-spring) both; }
+.toast[data-state="leaving"] { animation: toast-out var(--dur) var(--ease-in-out) both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(24px); } }
+
+/* ---------- Reduced motion: no movement, no page animations ---------- */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page),
+  ::view-transition-new(page),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+  .page > *,
+  .page :is([class*="-grid"], [class*="-list"]) > * {
+    animation: none !important;
+  }
+  .btn:hover:not(:disabled),
+  .btn:active:not(:disabled),
+  :is(a, button)[class*="card"]:hover,
+  .icon-btn:hover,
+  .side-nav a:hover .icon { transform: none !important; }
+}

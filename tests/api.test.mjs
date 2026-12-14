@@ -29,6 +29,8 @@ before(async () => {
       MODERATION_MODEL: "off",
       COMPANION_MESSAGES_PER_HOUR: "15", SESSIONS_PER_IP_PER_HOUR: "8",
       STORAGE_QUOTA_MB_PER_SESSION: "2", UPLOADS_PER_HOUR: "50",
+      // Accept unsigned emulator-style Firebase tokens (no emulator needs to run for these tests).
+      FIREBASE_PROJECT_ID: "demo-api-test", FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -126,6 +128,42 @@ test("per-session storage quota is enforced", async () => {
   assert.equal((await upload(1_200_000)).status, 413, "second upload exceeds the 2 MB test quota");
 });
 
+function emulatorIdToken(uid) {
+  const now = Math.floor(Date.now() / 1000);
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  return `${encode({ alg: "none", typ: "JWT" })}.${encode({ aud: "demo-api-test", iss: "https://securetoken.google.com/demo-api-test", sub: uid, iat: now, auth_time: now, exp: now + 3600 })}.`;
+}
+
+test("signed-in sessions share one archive, take over guest files, and can be deleted", async () => {
+  const listStories = async (token) => (await (await fetch(`${base}/api/creative/uploads?medium=story`, authed(token))).json()).items;
+  const uploadStory = (token, name) => fetch(`${base}/api/creative/uploads?medium=story`, authed(token, {
+    method: "POST", headers: { "Content-Type": "text/plain", "X-File-Name": name }, body: Buffer.from("a short story"),
+  }));
+  const idToken = emulatorIdToken(`uid-${Date.now()}`);
+
+  // A guest saves a file, then signs in on the same browser: the file moves into the account.
+  const guest = await newSession();
+  assert.equal((await uploadStory(guest, "guest.txt")).status, 201);
+  const signedIn = await fetch(`${base}/api/creative/session`, authed(guest, { headers: { "X-Firebase-Token": idToken } }));
+  assert.equal(signedIn.status, 200);
+  const { token: accountToken, accountType } = await signedIn.json();
+  assert.equal(accountType, "firebase");
+  assert.deepEqual((await listStories(accountToken)).map((item) => item.originalName), ["guest.txt"]);
+
+  // Another device signing in to the same account sees the same archive.
+  const otherDevice = await (await fetch(`${base}/api/creative/session`, { headers: { "X-Firebase-Token": idToken } })).json();
+  assert.equal((await listStories(otherDevice.token)).length, 1);
+
+  // A forged or expired token is refused.
+  assert.equal((await fetch(`${base}/api/creative/session`, { headers: { "X-Firebase-Token": "not.a.token" } })).status, 401);
+
+  // Deleting the account removes the archive; the old session no longer works.
+  assert.equal((await fetch(`${base}/api/creative/account`, { method: "DELETE", headers: { "X-Firebase-Token": idToken } })).status, 200);
+  assert.equal((await fetch(`${base}/api/creative/uploads?medium=story`, authed(accountToken))).status, 401);
+  const fresh = await (await fetch(`${base}/api/creative/session`, { headers: { "X-Firebase-Token": idToken } })).json();
+  assert.equal((await listStories(fresh.token)).length, 0);
+});
+
 test("new sessions are rate-limited per IP", async () => {
   let refused = 0;
   for (let i = 0; i < 10; i += 1) if ((await fetch(`${base}/api/creative/session`)).status === 429) refused += 1;
@@ -139,6 +177,27 @@ test("security and cache headers", async () => {
   assert.equal(page.headers.get("cache-control"), "no-cache");
   const dataset = await fetch(`${base}/data/western_zodiac_signs.json`);
   assert.doesNotMatch(dataset.headers.get("cache-control") || "", /immutable/);
+});
+
+test("health check: JSON for scripts, a status page for people, nothing secret", async () => {
+  const json = await fetch(`${base}/healthz`);
+  assert.equal(json.status, 200);
+  const report = await json.json();
+  assert.equal(report.status, "ok");
+  assert.equal(report.checks.database, "ok");
+  assert.equal(typeof report.uptimeSeconds, "number");
+  assert.equal(report.features.companion, "offline-notes");
+  assert.equal(report.features.accounts, true);
+
+  const page = await fetch(`${base}/healthz`, { headers: { Accept: "text/html" } });
+  assert.match(page.headers.get("content-type") || "", /text\/html/);
+  const html = await page.text();
+  assert.match(html, /All systems go/);
+  assert.match(html, /What’s switched on/);
+  assert.equal((await (await fetch(`${base}/healthz?format=json`, { headers: { Accept: "text/html" } })).json()).status, "ok");
+  for (const text of [JSON.stringify(report), html]) {
+    assert.doesNotMatch(text, /gpt-oss|llama|flux|secret|token|api[_-]?key/i);
+  }
 });
 
 test("status does not reveal the model name", async () => {

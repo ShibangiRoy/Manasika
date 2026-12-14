@@ -1,3 +1,4 @@
+import { useFeedback } from "../components/Feedback";
 import { useState } from "react";
 import { Icon } from "../components/Icon";
 import { Button, MoodPicker, PageHeader } from "../components/ui";
@@ -19,6 +20,7 @@ export function Reflection({ onActivity, checkIns, setPage }: { onActivity: () =
   const [selectedMood, setSelectedMood] = useState<number | null>(null);
   const [savedEntries, setSavedEntries] = useSavedState<ReflectionEntry[]>("manasika.reflections.v1", []);
   const [saved, setSaved] = useState(false);
+  const { toast } = useFeedback();
   const year = now.getFullYear();
   const month = now.getMonth();
   const monthLabel = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
@@ -34,6 +36,18 @@ export function Reflection({ onActivity, checkIns, setPage }: { onActivity: () =
     ]);
     onActivity();
     setSaved(true);
+    setEntry("");
+    setTitle("");
+    toast({ message: "Reflection saved. Thank you for taking this moment." });
+  };
+  const remove = (entry: ReflectionEntry) => {
+    const position = savedEntries.findIndex((item) => item.id === entry.id);
+    setSavedEntries((items) => items.filter((item) => item.id !== entry.id));
+    toast({
+      tone: "info",
+      message: `Deleted “${entry.title}”.`,
+      action: { label: "Undo", onClick: () => setSavedEntries((items) => (items.some((item) => item.id === entry.id) ? items : [...items.slice(0, position), entry, ...items.slice(position)])) },
+    });
   };
   return (
     <div className="page">
@@ -130,7 +144,7 @@ export function Reflection({ onActivity, checkIns, setPage }: { onActivity: () =
                   <button onClick={() => { setEntry(e.text); setTitle(e.title); setSaved(false); }}>
                     <Icon name="edit" /> Edit
                   </button>
-                  <button onClick={() => setSavedEntries((s) => s.filter((v) => v.id !== e.id))}>
+                  <button type="button" onClick={() => remove(e)}>
                     <Icon name="trash" /> Delete
                   </button>
                 </div>

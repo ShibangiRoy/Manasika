@@ -18,7 +18,8 @@ export type Page =
   | "companion"
   | "support"
   | "contact"
-  | "community";
+  | "community"
+  | "auth";
 
 export type IconName =
   | "home"
@@ -45,7 +46,12 @@ export type IconName =
   | "trash"
   | "clock"
   | "edit"
-  | "users";
+  | "users"
+  | "eye"
+  | "eye-off"
+  | "logout"
+  | "user"
+  | "mail";
 
 export type UserProfile = {
   name: string;
@@ -62,6 +68,9 @@ export type MoodCheckIn = {
   tags: string[];
   note: string;
 };
+
+/** A check-in update: the mood, plus details only when they are being changed. */
+export type CheckInUpdate = { mood: number; tags?: string[]; note?: string };
 
 export type CommunityPost = {
   id: string;
