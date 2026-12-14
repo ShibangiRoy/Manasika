@@ -96,3 +96,21 @@ export const deleteAccount = database.prepare("DELETE FROM creative_accounts WHE
 /** Accounts with a consent record keep their session so they can always withdraw shared examples. */
 export const hasTrainingRecord = trainingDatabase.prepare(`SELECT 1 FROM creative_training_consent WHERE account_id = ?
   UNION SELECT 1 FROM creative_training_examples WHERE account_id = ? LIMIT 1`);
+
+const accountFiles = database.prepare(`SELECT file_path FROM creative_media WHERE account_id = ?
+  UNION ALL SELECT file_path FROM creative_uploads WHERE account_id = ?`);
+const trainingAssets = trainingDatabase.prepare("SELECT asset_path FROM creative_training_examples WHERE account_id = ? AND asset_path IS NOT NULL");
+const deleteTrainingRows = trainingDatabase.prepare("DELETE FROM creative_training_examples WHERE account_id = ?");
+const deleteTrainingConsent = trainingDatabase.prepare("DELETE FROM creative_training_consent WHERE account_id = ?");
+
+/** Removes an account and everything it stored. Returns the file paths to delete from disk. */
+export function deleteAccountRecords(accountId) {
+  const files = [
+    ...accountFiles.all(accountId, accountId).map((row) => row.file_path),
+    ...trainingAssets.all(accountId).map((row) => row.asset_path),
+  ];
+  deleteTrainingRows.run(accountId);
+  deleteTrainingConsent.run(accountId);
+  deleteAccount.run(accountId); // media, inputs and uploads cascade
+  return files;
+}

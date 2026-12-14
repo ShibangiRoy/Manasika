@@ -165,6 +165,8 @@ export function authErrorMessage(error: unknown): string {
       return "The Google window was closed before signing in finished.";
     case "auth/requires-recent-login":
       return "For your security, please log in again and then retry.";
+    case "auth/missing-password":
+      return "Enter your current password to confirm it’s you.";
     case "auth/operation-not-allowed":
       return "This sign-in method isn’t switched on for Manasika yet.";
     case "auth/unauthorized-domain":
@@ -172,4 +174,50 @@ export function authErrorMessage(error: unknown): string {
     default:
       return "Something went wrong. Please try again.";
   }
+}
+
+/** Confirms it's really the account holder before a sensitive change (Firebase requires a recent login). */
+async function reauthenticate(currentPassword?: string) {
+  const { auth } = await getFirebase();
+  const user = auth.currentUser;
+  if (!user) throw Object.assign(new Error("Not signed in"), { code: "auth/requires-recent-login" });
+  const { EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup } = await import("firebase/auth");
+  if (user.providerData.some((provider) => provider.providerId === "password")) {
+    if (!currentPassword) throw Object.assign(new Error("Password needed"), { code: "auth/missing-password" });
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? "", currentPassword));
+  } else {
+    await reauthenticateWithPopup(user, new GoogleAuthProvider());
+  }
+  return user;
+}
+
+export async function updateDisplayName(displayName: string) {
+  const { auth } = await getFirebase();
+  const { updateProfile } = await import("firebase/auth");
+  if (!auth.currentUser) return;
+  await updateProfile(auth.currentUser, { displayName: displayName.trim() });
+  await refreshUser();
+}
+
+/** Sends a confirmation link to the new address; the email changes once it's clicked. */
+export async function changeEmail(newEmail: string, currentPassword: string) {
+  const user = await reauthenticate(currentPassword);
+  const { verifyBeforeUpdateEmail } = await import("firebase/auth");
+  await verifyBeforeUpdateEmail(user, newEmail.trim());
+}
+
+export async function changePassword(currentPassword: string, newPassword: string) {
+  const user = await reauthenticate(currentPassword);
+  const { updatePassword } = await import("firebase/auth");
+  await updatePassword(user, newPassword);
+}
+
+/**
+ * Deletes the account: synced data in Firestore, the creative archive on the API, then the
+ * Firebase user. `removeServerData` runs after re-authentication, before the user is deleted.
+ */
+export async function deleteAccount(currentPassword: string | undefined, removeServerData: (uid: string, idToken: string) => Promise<void>) {
+  const user = await reauthenticate(currentPassword);
+  await removeServerData(user.uid, await user.getIdToken(true));
+  await user.delete();
 }

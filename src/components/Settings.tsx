@@ -1,6 +1,7 @@
 import { useFeedback } from "./Feedback";
 import { useState } from "react";
 import { useAuth } from "../lib/auth";
+import { AccountSettings } from "./AccountSettings";
 import { languages, useT } from "../lib/i18n";
 import { updatePreferences, usePreferences } from "../lib/preferences";
 import { type ActivityItem, type UserProfile } from "../types";
@@ -23,12 +24,13 @@ export function Settings({ close, profile, setProfile, activity, clearLocalData 
   return (
     <Modal title={t("Your preferences")} close={close}>
       <div className="settings-tabs">
-        {["Preferences", "Reminders", "Privacy & data"].map((label) => (
+        {[...(signedIn ? ["Account"] : []), "Preferences", "Reminders", "Privacy & data"].map((label) => (
           <Tag key={label} active={tab === label} onClick={() => setTab(label)}>
             {t(label)}
           </Tag>
         ))}
       </div>
+      {tab === "Account" && account.status === "signed-in" && <AccountSettings user={account.user} close={close} />}
       {tab === "Preferences" && (
         <div className="settings-body">
           <label className="field">
@@ -94,6 +96,7 @@ export function Settings({ close, profile, setProfile, activity, clearLocalData 
             variant="secondary"
             onClick={() => {
               const data: Record<string, unknown> = { exportedAt: new Date().toISOString() };
+              if (account.status === "signed-in") data.account = { uid: account.user.uid, email: account.user.email, displayName: account.user.displayName, emailVerified: account.user.emailVerified, signInMethods: account.user.providers };
               for (const key of Object.keys(localStorage).filter((item) => item.startsWith("manasika.")).sort()) {
                 try { data[key] = JSON.parse(localStorage.getItem(key) ?? "null"); } catch { data[key] = localStorage.getItem(key); }
               }

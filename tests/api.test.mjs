@@ -29,6 +29,8 @@ before(async () => {
       MODERATION_MODEL: "off",
       COMPANION_MESSAGES_PER_HOUR: "15", SESSIONS_PER_IP_PER_HOUR: "8",
       STORAGE_QUOTA_MB_PER_SESSION: "2", UPLOADS_PER_HOUR: "50",
+      // Accept unsigned emulator-style Firebase tokens (no emulator needs to run for these tests).
+      FIREBASE_PROJECT_ID: "demo-api-test", FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -124,6 +126,42 @@ test("per-session storage quota is enforced", async () => {
   }));
   assert.equal((await upload(1_200_000)).status, 201);
   assert.equal((await upload(1_200_000)).status, 413, "second upload exceeds the 2 MB test quota");
+});
+
+function emulatorIdToken(uid) {
+  const now = Math.floor(Date.now() / 1000);
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  return `${encode({ alg: "none", typ: "JWT" })}.${encode({ aud: "demo-api-test", iss: "https://securetoken.google.com/demo-api-test", sub: uid, iat: now, auth_time: now, exp: now + 3600 })}.`;
+}
+
+test("signed-in sessions share one archive, take over guest files, and can be deleted", async () => {
+  const listStories = async (token) => (await (await fetch(`${base}/api/creative/uploads?medium=story`, authed(token))).json()).items;
+  const uploadStory = (token, name) => fetch(`${base}/api/creative/uploads?medium=story`, authed(token, {
+    method: "POST", headers: { "Content-Type": "text/plain", "X-File-Name": name }, body: Buffer.from("a short story"),
+  }));
+  const idToken = emulatorIdToken(`uid-${Date.now()}`);
+
+  // A guest saves a file, then signs in on the same browser: the file moves into the account.
+  const guest = await newSession();
+  assert.equal((await uploadStory(guest, "guest.txt")).status, 201);
+  const signedIn = await fetch(`${base}/api/creative/session`, authed(guest, { headers: { "X-Firebase-Token": idToken } }));
+  assert.equal(signedIn.status, 200);
+  const { token: accountToken, accountType } = await signedIn.json();
+  assert.equal(accountType, "firebase");
+  assert.deepEqual((await listStories(accountToken)).map((item) => item.originalName), ["guest.txt"]);
+
+  // Another device signing in to the same account sees the same archive.
+  const otherDevice = await (await fetch(`${base}/api/creative/session`, { headers: { "X-Firebase-Token": idToken } })).json();
+  assert.equal((await listStories(otherDevice.token)).length, 1);
+
+  // A forged or expired token is refused.
+  assert.equal((await fetch(`${base}/api/creative/session`, { headers: { "X-Firebase-Token": "not.a.token" } })).status, 401);
+
+  // Deleting the account removes the archive; the old session no longer works.
+  assert.equal((await fetch(`${base}/api/creative/account`, { method: "DELETE", headers: { "X-Firebase-Token": idToken } })).status, 200);
+  assert.equal((await fetch(`${base}/api/creative/uploads?medium=story`, authed(accountToken))).status, 401);
+  const fresh = await (await fetch(`${base}/api/creative/session`, { headers: { "X-Firebase-Token": idToken } })).json();
+  assert.equal((await listStories(fresh.token)).length, 0);
 });
 
 test("new sessions are rate-limited per IP", async () => {
