@@ -38,7 +38,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   return (
     <FeedbackContext.Provider value={value}>
       {children}
-      <div className="toast-region" aria-label="Notifications">
+      <div className="toast-region" role="region" aria-label="Notifications">
         {toasts.map((item) => <ToastItem key={item.id} item={item} dismiss={dismiss} />)}
       </div>
       {confirmRequest && (
