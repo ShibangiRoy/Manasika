@@ -38,7 +38,7 @@ export function AppShell({
   const signOut = async () => {
     try {
       await signOutAccount();
-      toast({ message: t("You’ve signed out. Guest data on this device is still here.") });
+      toast({ message: t("You’ve signed out. Your data is safe in your account and has been removed from this device.") });
     } catch {
       toast({ tone: "error", message: t("Signing out didn’t work. Please try again.") });
     }

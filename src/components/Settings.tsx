@@ -1,5 +1,6 @@
 import { useFeedback } from "./Feedback";
 import { useState } from "react";
+import { useAuth } from "../lib/auth";
 import { languages, useT } from "../lib/i18n";
 import { updatePreferences, usePreferences } from "../lib/preferences";
 import { type ActivityItem, type UserProfile } from "../types";
@@ -9,6 +10,8 @@ import { Button, Modal, Tag } from "./ui";
 export function Settings({ close, profile, setProfile, activity, clearLocalData }: { close: () => void; profile: UserProfile; setProfile: React.Dispatch<React.SetStateAction<UserProfile>>; activity: ActivityItem[]; clearLocalData: () => void }) {
   const { toast, confirm } = useFeedback();
   const t = useT();
+  const account = useAuth();
+  const signedIn = account.status === "signed-in";
   const [tab, setTab] = useState("Preferences");
   const preferences = usePreferences();
   const toggleReminder = async (enabled: boolean) => {
@@ -81,7 +84,9 @@ export function Settings({ close, profile, setProfile, activity, clearLocalData 
             <p>
               <b>{t("Your reflections and check-ins are private.")}</b>
               <br />
-              {t("Your profile, check-ins, reflections, goals and notes are stored in this browser only. Community drafts are not shared with other people.")}
+              {signedIn
+                ? t("Your profile, check-ins, reflections, goals and notes are saved to your account so they follow you across devices. Only you can read them.")
+                : t("Your profile, check-ins, reflections, goals and notes are stored in this browser only. Community drafts are not shared with other people.")}
             </p>
           </div>
           {profile.insightsEnabled && <section className="activity-log"><h3>Private activity log</h3><p>Saved check-ins, reflections and onboarding from this browser. Message and journal contents are not included.</p>{activity.length ? <ul>{activity.slice(0, 20).map((item) => <li key={item.id}><span>{item.action} · {item.area}</span><small>{new Date(item.date).toLocaleString()}</small></li>)}</ul> : <small>No activity recorded yet.</small>}</section>}
@@ -114,7 +119,9 @@ export function Settings({ close, profile, setProfile, activity, clearLocalData 
             {t("Delete all local data")}
           </Button>
           <p className="settings-note">
-            {t("Your check-ins, reflections and preferences are stored only in this browser and are not encrypted. On a shared or school computer, delete your local data when you finish.")}
+            {signedIn
+              ? t("On a shared or school computer, sign out when you finish — that removes your data from this browser while keeping it safe in your account.")
+              : t("Your check-ins, reflections and preferences are stored only in this browser and are not encrypted. On a shared or school computer, delete your local data when you finish.")}
           </p>
         </div>
       )}

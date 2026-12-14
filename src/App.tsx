@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { AccountSync } from "./components/AccountSync";
 import { AppShell } from "./components/AppShell";
 import { CosmicOff } from "./components/CosmicOff";
 import { useFeedback } from "./components/Feedback";
@@ -138,13 +139,14 @@ export default function App() {
         content = null;
     }
   if (!preferences.cosmicEnabled && page !== "not-found" && cosmicPages.includes(page)) content = <CosmicOff />;
-  if (page === "home") return <><SkipLink /><Landing setPage={setPage} /><RouteAnnouncer message={announcement} /></>;
-  if (page === "auth") return <><SkipLink /><Suspense fallback={<PageSkeleton />}><Auth onExit={() => setPage("home")} /></Suspense><RouteAnnouncer message={announcement} /></>;
-  if (page === "onboarding") return <><SkipLink /><Onboarding finish={finishOnboarding} onExit={() => setPage("home")} /><RouteAnnouncer message={announcement} /></>;
+  if (page === "home") return <><SkipLink /><Landing setPage={setPage} /><RouteAnnouncer message={announcement} /><AccountSync /></>;
+  if (page === "auth") return <><SkipLink /><Suspense fallback={<PageSkeleton />}><Auth onExit={() => setPage("home")} /></Suspense><RouteAnnouncer message={announcement} /><AccountSync /></>;
+  if (page === "onboarding") return <><SkipLink /><Onboarding finish={finishOnboarding} onExit={() => setPage("home")} /><RouteAnnouncer message={announcement} /><AccountSync /></>;
   return (
     <>
       <SkipLink />
       <RouteAnnouncer message={announcement} />
+      <AccountSync />
       <AppShell page={page} setPage={setPage} openSettings={() => setSettings(true)} profile={profile}>
         <Suspense fallback={<PageSkeleton />}>{content}</Suspense>
       </AppShell>

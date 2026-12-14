@@ -312,7 +312,14 @@ export const hi: Record<string, string> = {
   Continue: "आगे बढ़ें",
 
   // Accounts and sign-in
-  "You’ve signed out. Guest data on this device is still here.": "आप साइन आउट हो गए हैं। इस डिवाइस का गेस्ट डेटा अब भी यहीं है।",
+  "You’ve signed out. Your data is safe in your account and has been removed from this device.": "आप साइन आउट हो गए हैं। आपका डेटा आपके अकाउंट में सुरक्षित है और इस डिवाइस से हटा दिया गया है।",
+  "Bring this device’s data into your account?": "इस डिवाइस का डेटा अपने अकाउंट में जोड़ें?",
+  "Your check-ins, reflections, goals and other entries from this browser will be added to your account, so you can see them on any device. Nothing is duplicated.": "इस ब्राउज़र के आपके चेक-इन, चिंतन, लक्ष्य और बाकी बातें आपके अकाउंट में जुड़ जाएँगी, ताकि आप उन्हें किसी भी डिवाइस पर देख सकें। कुछ भी दोहराया नहीं जाएगा।",
+  "Bring my data": "मेरा डेटा जोड़ें",
+  "Your profile, check-ins, reflections, goals and notes are saved to your account so they follow you across devices. Only you can read them.": "आपकी प्रोफ़ाइल, चेक-इन, चिंतन, लक्ष्य और नोट्स आपके अकाउंट में सहेजे जाते हैं, ताकि वे हर डिवाइस पर आपके साथ रहें। इन्हें सिर्फ़ आप पढ़ सकते हैं।",
+  "On a shared or school computer, sign out when you finish — that removes your data from this browser while keeping it safe in your account.": "साझा या कॉलेज के कंप्यूटर पर, काम खत्म होने पर साइन आउट करें — इससे आपका डेटा इस ब्राउज़र से हट जाता है और आपके अकाउंट में सुरक्षित रहता है।",
+  "Keep it separate": "अलग रखें",
+  "Your account’s data is shown here now. A copy of the earlier data is kept on this device and included in exports.": "अब यहाँ आपके अकाउंट का डेटा दिख रहा है। पहले वाले डेटा की एक कॉपी इसी डिवाइस पर रखी गई है और डाउनलोड में शामिल है।",
   "Signing out didn’t work. Please try again.": "साइन आउट नहीं हो पाया। कृपया फिर कोशिश करें।",
   "Sign in or create an account": "साइन इन करें या अकाउंट बनाएँ",
   "Keep your space on every device": "अपनी जगह हर डिवाइस पर पाएँ",

@@ -201,6 +201,12 @@ Accounts are optional. Without a Firebase config the app runs in guest mode: eve
    - static site (`manasika-wellness`): set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, then redeploy (they are baked in at build time);
    - API (`manasika-media-api`): set `FIREBASE_PROJECT_ID` to the same project ID.
 
+**What accounts do:**
+- Personal data (profile, check-ins, reflections, goals, tasks, reading progress, Cosmic settings, preferences) syncs live to Firestore under `users/{uid}/state/{key}`, across tabs and devices. Firestore's offline cache queues changes made without a connection. Conflicts resolve last-write-wins per item type.
+- On the first sign-in on a device that already has guest data, Manasika asks whether to bring it into the account: check-ins merge by day, other records by id, and the profile prefers the account's values. Declining keeps a copy on the device. The merge rules live in `shared/syncMerge.js`.
+- Signing out removes the account's data from the browser; it stays in the account.
+- The creative archive (generated art, uploads) follows the account through the API.
+
 The web config is public by design. What protects data is `firestore.rules` (each person can read and write only `users/{uid}`) and the API's check of every Firebase ID token. The Content-Security-Policy in `render.yaml` and `server/routes.mjs` already allows the Firebase endpoints.
 
 **Local development and tests** use the Firebase emulators (Java 11+): `npx firebase-tools@14 emulators:start --only auth,firestore --project demo-manasika`. Playwright starts them automatically and points the app at them with `window.__MANASIKA_FIREBASE__` (see `tests/fixtures/firebase.mjs`).
