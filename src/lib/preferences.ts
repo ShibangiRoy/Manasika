@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { subscribeSaved, writeSavedValue } from "./storage";
 
 export type Preferences = {
   /** Show Cosmic Corner in navigation and on My Space. */
@@ -43,14 +44,22 @@ export function subscribePreferences(listener: () => void) {
 
 export function updatePreferences(patch: Partial<Preferences>) {
   cache = { ...read(), ...patch };
-  try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* storage unavailable: keep in memory */ }
+  writeSavedValue(KEY, cache);
   listeners.forEach((listener) => listener());
 }
 
 export function resetPreferences() {
   cache = { ...defaults };
-  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+  writeSavedValue(KEY, undefined);
   listeners.forEach((listener) => listener());
+}
+
+// Preferences changed in another tab or on another device: reload them.
+if (typeof window !== "undefined") {
+  subscribeSaved(KEY, () => {
+    cache = null;
+    listeners.forEach((listener) => listener());
+  });
 }
 
 export function usePreferences(): Preferences {
