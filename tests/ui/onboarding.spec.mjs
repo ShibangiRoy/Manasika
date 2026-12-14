@@ -22,6 +22,7 @@ test("onboarding flow personalises and the logo goes home", async ({ page }) => 
 
 test("onboarding logo returns to the home page", async ({ page }) => {
   await page.goto("/welcome");
-  await page.locator(".onboard-aside .logo").click();
+  // Desktop shows the logo in the side panel; phones show a compact one above the steps.
+  await page.locator(".onboarding .logo:visible").first().click();
   await expect(page).toHaveURL(/\/$/);
 });

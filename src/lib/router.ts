@@ -73,9 +73,16 @@ const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce
  */
 function publish(route: Route) {
   const apply = () => listeners.forEach((listener) => listener(route));
-  const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
+  type ViewTransition = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
+  const doc = document as Document & { startViewTransition?: (update: () => void) => ViewTransition };
   if (doc.startViewTransition && !reducedMotion() && document.visibilityState === "visible") {
-    doc.startViewTransition(() => flushSync(apply));
+    const transition = doc.startViewTransition(() => flushSync(apply));
+    // The browser aborts a transition if, say, the viewport resizes mid-animation (mobile address bar,
+    // rotation). The page has already updated; only the animation is skipped, so these rejections are expected.
+    const ignore = () => {};
+    transition.ready.catch(ignore);
+    transition.finished.catch(ignore);
+    transition.updateCallbackDone.catch(ignore);
   } else {
     apply();
   }

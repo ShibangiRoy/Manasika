@@ -117,6 +117,7 @@ export function Onboarding({ finish, onExit }: { finish: (profile: UserProfile) 
         </small>
       </div>
       <main className="onboard-main">
+        <div className="onboard-mobile-brand"><Logo onClick={onExit} /></div>
         <div className="onboard-progress">
           <span>
             Step {step + 1} of {steps.length}

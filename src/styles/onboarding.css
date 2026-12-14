@@ -201,3 +201,10 @@
 .onboard-summary .icon { color: var(--lavender-deep); margin-top: 2px; }
 .onboard-note { color: var(--ink-soft); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .onboard-stage { animation: none; } }
+.onboard-mobile-brand { display: none; }
+@media (max-width: 760px) {
+  .onboard-mobile-brand { display: block; position: absolute; top: 18px; left: 20px; }
+  .onboard-main { position: relative; }
+  .onboard-progress { top: 74px; }
+  .onboard-main { padding-top: 130px; }
+}
