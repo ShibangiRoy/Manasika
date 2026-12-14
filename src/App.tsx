@@ -1,5 +1,7 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { AppShell } from "./components/AppShell";
+import { CosmicOff } from "./components/CosmicOff";
+import { useFeedback } from "./components/Feedback";
 import { PageSkeleton } from "./components/PageSkeleton";
 import { RouteAnnouncer, SkipLink, useRouteFocus } from "./components/RouteFocus";
 import { Settings } from "./components/Settings";
@@ -7,7 +9,9 @@ import { defaultProfile } from "./data/profile";
 import { localDateKey, todayKey, useCurrentTime } from "./lib/dates";
 import { AstrologyGraph, Community, Companion, Cosmic, Creative, MaximalAstrologyGraph, TarotZone, ZodiacAtlas } from "./lib/lazyPages";
 import { navigate, titleFor, useRoute } from "./lib/router";
+import { resetPreferences, usePreferences } from "./lib/preferences";
 import { recordActivity, useSavedState } from "./lib/storage";
+import { useDailyReminder } from "./lib/useDailyReminder";
 import { ContactPage } from "./pages/Contact";
 import { Dashboard } from "./pages/Dashboard";
 import { Discover } from "./pages/Discover";
@@ -41,6 +45,10 @@ export default function App() {
     setMood(checkIns.find((item) => item.date === activeDay)?.mood ?? null);
   }, [activeDay, checkIns]);
   const [settings, setSettings] = useState(false);
+  const preferences = usePreferences();
+  const { toast } = useFeedback();
+  const remind = useCallback((message: string, goTo: Page) => toast({ tone: "info", message, action: { label: "Check in", onClick: () => navigate(goTo) } }), [toast]);
+  useDailyReminder(checkIns, remind);
   const logActivity = (action: string, area: string) => recordActivity(setActivity, action, area);
   /** Saves today's check-in, merging into any existing entry so a mood-only update never erases tags or notes. */
   const saveCheckIn = (entry: CheckInUpdate) => {
@@ -66,6 +74,7 @@ export default function App() {
     logActivity("Completed preferences", "Onboarding");
     setPage("dashboard");
   };
+  const cosmicPages: Page[] = ["cosmic", "zodiac-atlas", "tarot", "astro-graph", "astro-graph-maximal"];
   let content: React.ReactNode;
     switch (page) {
       case "dashboard":
@@ -128,6 +137,7 @@ export default function App() {
       default:
         content = null;
     }
+  if (!preferences.cosmicEnabled && page !== "not-found" && cosmicPages.includes(page)) content = <CosmicOff />;
   if (page === "home") return <><SkipLink /><Landing setPage={setPage} /><RouteAnnouncer message={announcement} /></>;
   if (page === "onboarding") return <><SkipLink /><Onboarding finish={finishOnboarding} /><RouteAnnouncer message={announcement} /></>;
   return (
@@ -137,7 +147,7 @@ export default function App() {
       <AppShell page={page} setPage={setPage} openSettings={() => setSettings(true)} profile={profile}>
         <Suspense fallback={<PageSkeleton />}>{content}</Suspense>
       </AppShell>
-      {settings && <Settings close={() => setSettings(false)} profile={profile} setProfile={setProfile} checkIns={checkIns} activity={activity} clearLocalData={() => { Object.keys(localStorage).filter((key) => key.startsWith("manasika.")).forEach((key) => localStorage.removeItem(key)); setCheckIns([]); setPosts([]); setJoinedGroups([]); setActivity([]); setProfile(defaultProfile); setMood(null); }} />}
+      {settings && <Settings close={() => setSettings(false)} profile={profile} setProfile={setProfile} activity={activity} clearLocalData={() => { Object.keys(localStorage).filter((key) => key.startsWith("manasika.")).forEach((key) => localStorage.removeItem(key)); resetPreferences(); setCheckIns([]); setPosts([]); setJoinedGroups([]); setActivity([]); setProfile(defaultProfile); setMood(null); }} />}
     </>
   );
 }
