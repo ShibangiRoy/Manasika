@@ -17,6 +17,7 @@ Manasika is a student wellness web app: mood check-ins, reflection, guided calm 
 - [Repository layout](#repository-layout)
 - [Run locally](#run-locally)
 - [Configuration](#configuration)
+- [Accounts (Firebase)](#accounts-firebase)
 - [Deploy to Render (recommended)](#deploy-to-render-recommended)
 - [Deploy with Docker](#deploy-with-docker)
 - [Deploy the frontend to another static host](#deploy-the-frontend-to-another-static-host)
@@ -150,11 +151,13 @@ All API settings are environment variables. Locally they are read from `.env` in
 | --- | --- | --- |
 | `VITE_CREATIVE_MEDIA_API_URL` | *(empty: same origin)* | Public URL of the API. Baked in at **build** time, so rebuild after changing it. |
 | `MANASIKA_API_PROXY` | `http://127.0.0.1:4174` | Dev server only: where `/api` is proxied. |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | *(empty: accounts off)* | Firebase web config. See [Accounts (Firebase)](#accounts-firebase). |
 
 ### API (runtime)
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
+| `FIREBASE_PROJECT_ID` | For accounts | — | Lets the API verify Firebase sign-ins, so a signed-in person's creative archive and limits follow their account. No service-account key is needed. |
 | `MEDIA_SESSION_SECRET` | **Yes in production** | random per start (dev only) | Signs anonymous session tokens. The server refuses to start when `NODE_ENV=production` and this is unset. Use a long random value. |
 | `CREATIVE_MEDIA_ALLOWED_ORIGINS` | Yes when hosted | localhost ports 4173 and 8443 | Comma-separated frontend origins allowed through CORS, e.g. `https://manasika-wellness.onrender.com`. |
 | `CLOUDFLARE_ACCOUNT_ID` | For My Art | — | Cloudflare account for Workers AI. |
@@ -183,6 +186,24 @@ All API settings are environment variables. Locally they are read from `.env` in
 | `EMPTY_ACCOUNT_RETENTION_DAYS` | No | `7` | Anonymous accounts that never saved anything are removed after this. |
 
 Provider references: [Cloudflare Workers AI REST API](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) (the free tier includes a daily allowance) and [Groq OpenAI-compatible API](https://console.groq.com/docs/openai).
+
+## Accounts (Firebase)
+
+Accounts are optional. Without a Firebase config the app runs in guest mode: everything stays in the browser, and the sign-in page says accounts aren't switched on yet. To switch them on:
+
+1. **Create a project** at [console.firebase.google.com](https://console.firebase.google.com) (the free Spark plan is enough).
+2. **Authentication → Sign-in method:** enable **Email/Password** and **Google**.
+3. **Authentication → Settings → Authorized domains:** add your site's domain, e.g. `manasika-wellness.onrender.com`.
+4. **Firestore Database → Create database** (production mode, a region near your users, e.g. `asia-south1`).
+5. **Firestore rules:** paste the contents of [`firestore.rules`](firestore.rules) and publish, or run `npx firebase-tools deploy --only firestore:rules --project <project-id>`.
+6. **Project settings → Your apps → Add app → Web.** Copy `apiKey`, `authDomain`, `projectId` and `appId`.
+7. **On Render:**
+   - static site (`manasika-wellness`): set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, then redeploy (they are baked in at build time);
+   - API (`manasika-media-api`): set `FIREBASE_PROJECT_ID` to the same project ID.
+
+The web config is public by design. What protects data is `firestore.rules` (each person can read and write only `users/{uid}`) and the API's check of every Firebase ID token. The Content-Security-Policy in `render.yaml` and `server/routes.mjs` already allows the Firebase endpoints.
+
+**Local development and tests** use the Firebase emulators (Java 11+): `npx firebase-tools@14 emulators:start --only auth,firestore --project demo-manasika`. Playwright starts them automatically and points the app at them with `window.__MANASIKA_FIREBASE__` (see `tests/fixtures/firebase.mjs`).
 
 ## Deploy to Render (recommended)
 

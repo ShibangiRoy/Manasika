@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useReveal } from "../lib/useReveal";
+import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { updatePreferences, usePreferences } from "../lib/preferences";
 import { Icon } from "../components/Icon";
@@ -27,6 +28,7 @@ const landingLinks: [Page, string][] = [["discover", "Discover"], ["peace", "Pea
 export function Landing({ setPage }: { setPage: (p: Page) => void }) {
   const t = useT();
   const { language } = usePreferences();
+  const account = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     if (!menuOpen) return;
@@ -57,14 +59,15 @@ export function Landing({ setPage }: { setPage: (p: Page) => void }) {
             <nav id="landing-mobile-menu" className="landing-mobile-menu" aria-label="Main">
               {landingLinks.map(link)}
               {languageToggle}
+              <Button variant="secondary" onClick={() => { setMenuOpen(false); setPage(account.status === "signed-in" ? "dashboard" : "auth"); }}>{account.status === "signed-in" ? t("Open my space") : t("Sign in")}</Button>
               <Button onClick={() => { setMenuOpen(false); setPage("onboarding"); }}>{t("Begin your journey")}</Button>
             </nav>
           </>
         )}
         <div className="landing-actions">
           {languageToggle}
-          <Button variant="ghost" onClick={() => setPage("dashboard")}>
-            {t("Sign in")}
+          <Button variant="ghost" onClick={() => setPage(account.status === "signed-in" ? "dashboard" : "auth")}>
+            {account.status === "signed-in" ? t("Open my space") : t("Sign in")}
           </Button>
           <Button onClick={() => setPage("onboarding")}>{t("Begin your journey")}</Button>
         </div>

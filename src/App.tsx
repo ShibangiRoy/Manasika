@@ -7,7 +7,7 @@ import { RouteAnnouncer, SkipLink, useRouteFocus } from "./components/RouteFocus
 import { Settings } from "./components/Settings";
 import { defaultProfile } from "./data/profile";
 import { localDateKey, todayKey, useCurrentTime } from "./lib/dates";
-import { AstrologyGraph, Community, Companion, Cosmic, Creative, MaximalAstrologyGraph, TarotZone, ZodiacAtlas } from "./lib/lazyPages";
+import { AstrologyGraph, Auth, Community, Companion, Cosmic, Creative, MaximalAstrologyGraph, TarotZone, ZodiacAtlas } from "./lib/lazyPages";
 import { navigate, titleFor, useRoute } from "./lib/router";
 import { resetPreferences, usePreferences } from "./lib/preferences";
 import { recordActivity, useSavedState } from "./lib/storage";
@@ -139,6 +139,7 @@ export default function App() {
     }
   if (!preferences.cosmicEnabled && page !== "not-found" && cosmicPages.includes(page)) content = <CosmicOff />;
   if (page === "home") return <><SkipLink /><Landing setPage={setPage} /><RouteAnnouncer message={announcement} /></>;
+  if (page === "auth") return <><SkipLink /><Suspense fallback={<PageSkeleton />}><Auth onExit={() => setPage("home")} /></Suspense><RouteAnnouncer message={announcement} /></>;
   if (page === "onboarding") return <><SkipLink /><Onboarding finish={finishOnboarding} onExit={() => setPage("home")} /><RouteAnnouncer message={announcement} /></>;
   return (
     <>

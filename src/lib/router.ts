@@ -26,10 +26,11 @@ export const routes: Record<Page, { path: string; title: string }> = {
   support: { path: "/support", title: "Find Support" },
   contact: { path: "/contact", title: "Contact" },
   community: { path: "/community", title: "Community" },
+  auth: { path: "/signin", title: "Sign in" },
 };
 
 /** Old or alternative paths that should open a page. */
-const aliases: Record<string, Page> = { "/dashboard": "dashboard", "/onboarding": "onboarding", "/scenario": "scenario", "/student": "student" };
+const aliases: Record<string, Page> = { "/login": "auth", "/signup": "auth", "/dashboard": "dashboard", "/onboarding": "onboarding", "/scenario": "scenario", "/student": "student" };
 
 export type Route = { page: Page | "not-found"; path: string };
 

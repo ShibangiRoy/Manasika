@@ -17,6 +17,23 @@ export const accountInsert = database.prepare("INSERT OR IGNORE INTO creative_ac
 
 export const getAccount = database.prepare("SELECT id FROM creative_accounts WHERE id = ?");
 
+/** Moves a guest session's archive into a signed-in account (first sign-in on a device). */
+const moveMedia = database.prepare("UPDATE creative_media SET account_id = ? WHERE account_id = ?");
+const moveInputs = database.prepare("UPDATE creative_user_inputs SET account_id = ? WHERE account_id = ?");
+const moveUploads = database.prepare("UPDATE creative_uploads SET account_id = ? WHERE account_id = ?");
+export function mergeAccountArchive(fromAccountId, toAccountId) {
+  database.exec("BEGIN");
+  try {
+    moveMedia.run(toAccountId, fromAccountId);
+    moveInputs.run(toAccountId, fromAccountId);
+    moveUploads.run(toAccountId, fromAccountId);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 export const insertMedia = database.prepare(`INSERT INTO creative_media
   (id, account_id, prompt, model, mime_type, file_path, created_at, expires_at)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);

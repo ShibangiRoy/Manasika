@@ -15,16 +15,19 @@ import { countTrainingArtwork, sumUploadBytesForAccount, sumUploadBytesTotal, de
  * Security headers for every response. Keep in sync with the static-site headers in render.yaml.
  * React sets inline style attributes, so style-src needs 'unsafe-inline'; scripts do not.
  */
+const firebaseConnectSources = "https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com";
 const securityHeaders = {
   "Content-Security-Policy": [
     "default-src 'self'",
-    "script-src 'self'",
+    // apis.google.com: Firebase Auth loads Google's iframe helper for the sign-in popup.
+    "script-src 'self' https://apis.google.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://images.unsplash.com",
     "media-src 'self' blob:",
-    "connect-src 'self'",
-    "frame-src 'self'",
+    // Firebase Authentication and Firestore. CSP_CONNECT_EXTRA adds origins such as local emulators in tests.
+    `connect-src 'self' ${firebaseConnectSources}${process.env.CSP_CONNECT_EXTRA ? ` ${process.env.CSP_CONNECT_EXTRA}` : ""}`,
+    "frame-src 'self' https://*.firebaseapp.com https://*.web.app https://accounts.google.com",
     "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -34,7 +37,8 @@ const securityHeaders = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()",
-  "Cross-Origin-Opener-Policy": "same-origin",
+  // Google sign-in opens a popup that reports back to this window; same-origin would sever it.
+  "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
 };
 
 /** Only Vite's content-hashed build output may be cached forever; everything else must revalidate. */
@@ -66,7 +70,7 @@ export async function handleRequest(req, res) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-File-Name");
+      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-File-Name, X-Firebase-Token");
       res.setHeader("Access-Control-Max-Age", "600");
     }
     if (req.method === "OPTIONS") {
@@ -76,7 +80,8 @@ export async function handleRequest(req, res) {
     if (req.method === "GET" && pathname === "/api/creative/session") {
       const session = await ensureSession(req);
       if (!session) return sendJson(res, 429, { error: "Too many new sessions from this network. Please try again later." });
-      return sendJson(res, 200, { ready: true, accountType: "anonymous-browser", token: session.token });
+      if (session.error) return sendJson(res, 401, { error: "Your sign-in has expired. Please log in again." });
+      return sendJson(res, 200, { ready: true, accountType: session.accountType, token: session.token });
     }
     const accountId = sessionAccount(req);
     if (!accountId) return sendJson(res, 401, { error: "Open Creative Space again to start a private archive session." });

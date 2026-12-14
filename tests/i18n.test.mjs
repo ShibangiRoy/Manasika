@@ -55,3 +55,11 @@ test("navigation, mood and route labels are translated", () => {
   assert.ok(labels.length > 20);
   assert.deepEqual(labels.filter((label) => !entries.has(label)), []);
 });
+
+test("sign-in error messages are translated", () => {
+  const auth = readFileSync("src/lib/auth.ts", "utf8");
+  const body = auth.slice(auth.indexOf("export function authErrorMessage"));
+  const messages = [...body.matchAll(/return "([^"]+)";/g)].map((m) => m[1]);
+  assert.ok(messages.length >= 10);
+  assert.deepEqual(messages.filter((message) => !entries.has(message)), []);
+});

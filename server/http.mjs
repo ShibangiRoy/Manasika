@@ -1,6 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { limits, sessionSecret, sessionTtlSeconds } from "./config.mjs";
-import { accountInsert, getAccount } from "./queries.mjs";
+import { verifyFirebaseIdToken } from "./firebaseAuth.mjs";
+import { accountInsert, getAccount, mergeAccountArchive } from "./queries.mjs";
 import { clientIp, takeAll } from "./rateLimit.mjs";
 
 function sign(value) {
@@ -81,8 +82,30 @@ export async function readBinary(req, limit) {
  * Returns the caller's session with a freshly issued token (renewing expiry), or creates a new
  * anonymous account. Returns null when new-session limits are exceeded.
  */
+/** Archive account id for a Firebase user. Stable across devices; contains no dots (tokens split on them). */
+export function firebaseAccountId(uid) {
+  return `fb_${uid}`;
+}
+
+/**
+ * Returns a session for this browser. A valid Firebase ID token in X-Firebase-Token maps the
+ * session to the person's account, so their archive and limits follow them across devices.
+ * The first time a guest session signs in, its archive moves into the account.
+ */
 export async function ensureSession(req) {
-  let accountId = sessionAccount(req, { allowLegacy: true });
+  const current = sessionAccount(req, { allowLegacy: true });
+  const firebaseToken = req.headers["x-firebase-token"];
+  if (typeof firebaseToken === "string" && firebaseToken) {
+    let claims = null;
+    try { claims = await verifyFirebaseIdToken(firebaseToken); } catch { claims = null; }
+    if (!claims) return { error: "invalid-account" };
+    const accountId = firebaseAccountId(claims.uid);
+    accountInsert.run(accountId, new Date().toISOString());
+    if (current && current !== accountId && !current.startsWith("fb_")) mergeAccountArchive(current, accountId);
+    return { accountId, token: issueToken(accountId), accountType: "firebase" };
+  }
+  // A signed-in session token without the Firebase token (signed out): start a fresh guest session.
+  let accountId = current && !current.startsWith("fb_") ? current : null;
   if (!accountId) {
     const ip = clientIp(req);
     if (!takeAll([
@@ -92,5 +115,5 @@ export async function ensureSession(req) {
     accountId = randomUUID();
     accountInsert.run(accountId, new Date().toISOString());
   }
-  return { accountId, token: issueToken(accountId) };
+  return { accountId, token: issueToken(accountId), accountType: "anonymous-browser" };
 }
