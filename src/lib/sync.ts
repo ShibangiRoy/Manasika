@@ -74,7 +74,7 @@ export async function startSync(uid: string, bringGuestData: boolean) {
   let unsubscribeLocal: (() => void) | null = null;
 
   const push = async (key: string, raw: string | null) => {
-    if (!isSyncedKey(key)) return;
+    if (stopped || !isSyncedKey(key)) return;
     try {
       if (raw === null) {
         await deleteDoc(doc(stateRef, key));
@@ -111,6 +111,7 @@ export async function startSync(uid: string, bringGuestData: boolean) {
     }
     const keys = new Set([...remote.keys(), ...localSyncedKeys()]);
     for (const key of keys) {
+      if (stopped) return;
       if (!isSyncedKey(key)) continue;
       const localRaw = readRaw(key);
       const local = localRaw ? (JSON.parse(localRaw) as unknown) : undefined;
@@ -122,6 +123,7 @@ export async function startSync(uid: string, bringGuestData: boolean) {
       const remoteRaw = remote.has(key) ? JSON.stringify(remote.get(key)) : null;
       if (mergedRaw !== null && mergedRaw !== remoteRaw) await push(key, mergedRaw);
     }
+    if (stopped) return;
     writeSavedRaw(OWNER_KEY, JSON.stringify(uid), "remote");
 
     // 2. From now on: local changes go up, other devices' changes come down.
@@ -162,7 +164,9 @@ export function clearAccountDataFromDevice() {
 /** Deletes everything this account has synced (used by account deletion). */
 export async function deleteSyncedData(uid: string) {
   const { db } = await getFirebase();
-  const { collection, getDocs, writeBatch } = await import("firebase/firestore");
+  const { collection, getDocs, waitForPendingWrites, writeBatch } = await import("firebase/firestore");
+  // Let queued uploads land first, so nothing is re-created after the delete.
+  await waitForPendingWrites(db);
   const snapshot = await getDocs(collection(db, "users", uid, STATE_COLLECTION));
   const batch = writeBatch(db);
   snapshot.forEach((item) => batch.delete(item.ref));

@@ -52,3 +52,8 @@
   .creative-file-actions button,
   .goal-actions button { padding-left: 12px; padding-right: 12px; }
 }
+
+/* The sticky mobile header must never hide the focused or scrolled-to element (WCAG 2.4.11). */
+@media (max-width: 760px) {
+  html { scroll-padding-top: 88px; scroll-padding-bottom: 96px; }
+}

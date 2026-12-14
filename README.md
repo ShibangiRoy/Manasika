@@ -157,6 +157,8 @@ All API settings are environment variables. Locally they are read from `.env` in
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
+| `FIREBASE_SERVICE_ACCOUNT` | For the shared community | — | Service-account JSON (one line). The API uses it to publish moderated community posts to Firestore. Without it, Community is a private journal in the browser. |
+| `COMMUNITY_POSTS_PER_HOUR` / `COMMUNITY_REPORTS_TO_HIDE` | No | `5` / `3` | Posting limit per account, and how many reports hide a post. Also `COMMUNITY_POSTS_PER_IP_PER_HOUR` (20) and `COMMUNITY_REPORTS_PER_HOUR` (20). |
 | `FIREBASE_PROJECT_ID` | For accounts | — | Lets the API verify Firebase sign-ins, so a signed-in person's creative archive and limits follow their account. No service-account key is needed. |
 | `MEDIA_SESSION_SECRET` | **Yes in production** | random per start (dev only) | Signs anonymous session tokens. The server refuses to start when `NODE_ENV=production` and this is unset. Use a long random value. |
 | `CREATIVE_MEDIA_ALLOWED_ORIGINS` | Yes when hosted | localhost ports 4173 and 8443 | Comma-separated frontend origins allowed through CORS, e.g. `https://manasika-wellness.onrender.com`. |
@@ -206,6 +208,12 @@ Accounts are optional. Without a Firebase config the app runs in guest mode: eve
 - On the first sign-in on a device that already has guest data, Manasika asks whether to bring it into the account: check-ins merge by day, other records by id, and the profile prefers the account's values. Declining keeps a copy on the device. The merge rules live in `shared/syncMerge.js`.
 - Signing out removes the account's data from the browser; it stays in the account.
 - The creative archive (generated art, uploads) follows the account through the API.
+
+**Shared community (optional).** Step 8: in Firebase **Project settings → Service accounts → Generate new private key**, then paste the JSON as one line into `FIREBASE_SERVICE_ACCOUNT` on the API, and deploy the indexes (`npx firebase-tools deploy --only firestore --project <project-id>` deploys both the rules and `firestore.indexes.json`). Without the key, Community stays a private journal in the browser.
+- Anyone can read published posts. Posting needs an account and goes through the API: crisis wording gets support resources instead of being published; contact details, usernames and links are refused; the moderation model checks the rest; rate limits apply per account and per IP.
+- Posts show only a display name. The author's uid lives in an admin-only collection, so the public post carries no account id.
+- Reports are recorded once per person, and a post is hidden after three. Authors can delete their posts, and deleting an account deletes them too.
+- Treat the service-account key like a password: keep it only in Render's secret environment.
 
 The web config is public by design. What protects data is `firestore.rules` (each person can read and write only `users/{uid}`) and the API's check of every Firebase ID token. The Content-Security-Policy in `render.yaml` and `server/routes.mjs` already allows the Firebase endpoints.
 

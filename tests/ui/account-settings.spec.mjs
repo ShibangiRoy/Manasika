@@ -42,8 +42,10 @@ test("change the display name and password", async ({ page, isMobile, browser })
 test("deleting the account removes it, its synced data and its archive", async ({ page, isMobile, request }) => {
   const account = await signUpThroughUi(page);
   await page.locator(".mood-hero-card").getByRole("button", { name: "Good" }).click();
-  const uid = await page.evaluate(() => JSON.parse(localStorage.getItem("manasika.sync.owner.v1") ?? '""'));
-  expect(uid).not.toBe("");
+  // The first sync finishes in the background; wait for it.
+  const owner = () => page.evaluate(() => JSON.parse(localStorage.getItem("manasika.sync.owner.v1") ?? '""'));
+  await expect.poll(owner, { timeout: 15_000 }).not.toBe("");
+  const uid = await owner();
   // Wait until the check-in reached Firestore.
   const stateUrl = `http://127.0.0.1:8085/v1/projects/demo-manasika/databases/(default)/documents/users/${uid}/state`;
   const admin = { Authorization: "Bearer owner" };
