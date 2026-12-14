@@ -47,7 +47,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  font-size: 10px;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 .onboard-progress > div {
@@ -103,7 +103,7 @@
   max-width: 520px;
 }
 .field > span {
-  font-size: 11px;
+  font-size: var(--text-md);
   font-weight: 700;
 }
 .field small {
@@ -163,10 +163,10 @@
   display: block;
 }
 .preference-list b {
-  font-size: 11px;
+  font-size: var(--text-md);
 }
 .preference-list small {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
   margin-top: 3px;
 }
@@ -183,7 +183,7 @@
   border: 0;
   background: transparent;
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: var(--text-md);
   font-weight: 600;
   cursor: pointer;
 }
@@ -199,12 +199,12 @@
 .onboard-summary { list-style: none; margin: 18px 0 6px; padding: 0; display: grid; gap: 10px; }
 .onboard-summary li { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--cream); border: 1px solid var(--line); line-height: 1.5; font-size: 14px; }
 .onboard-summary .icon { color: var(--lavender-deep); margin-top: 2px; }
-.onboard-note { color: var(--ink-soft); font-size: 12px; }
+.onboard-note { color: var(--ink-soft); font-size: var(--text-base); }
 @media (prefers-reduced-motion: reduce) { .onboard-stage { animation: none; } }
 .onboard-mobile-brand { display: none; }
 @media (max-width: 760px) {
   .onboard-mobile-brand { display: block; position: absolute; top: 18px; left: 20px; }
   .onboard-main { position: relative; }
-  .onboard-progress { top: 74px; }
-  .onboard-main { padding-top: 130px; }
+  .onboarding .onboard-progress { top: 80px; }
+  .onboarding .onboard-main { padding-top: 130px; }
 }

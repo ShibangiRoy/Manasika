@@ -104,7 +104,7 @@
   .landing-nav .btn-primary {
     min-height: 40px;
     padding: 0 14px;
-    font-size: 10px;
+    font-size: var(--text-sm);
   }
   .hero {
     display: flex;
@@ -237,7 +237,7 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    font-size: 7px;
+    font-size: var(--text-2xs);
     color: var(--ink-soft);
   }
   .bottom-nav a.active {
@@ -273,7 +273,7 @@
     font-size: 25px;
   }
   .mood-picker button b {
-    font-size: 7px;
+    font-size: var(--text-2xs);
   }
   .recommend-grid {
     grid-template-columns: 1fr;
@@ -434,7 +434,7 @@
   }
   .creative-tabs button {
     flex-direction: column;
-    font-size: 9px;
+    font-size: var(--text-xs);
   }
   .canvas {
     height: 320px;

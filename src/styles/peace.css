@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 9px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 .peace-tabs {
@@ -96,7 +96,7 @@
 .practice-copy > p {
   color: #c9c5cf;
   line-height: 1.8;
-  font-size: 11px;
+  font-size: var(--text-md);
   max-width: 450px;
 }
 .duration-row {
@@ -106,7 +106,7 @@
   margin: 25px 0 18px;
 }
 .duration-row > span {
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: #c9c5cf;
   margin-right: 5px;
 }
@@ -198,10 +198,10 @@
   flex: 1;
 }
 .peace-library h3 {
-  font-size: 11px;
+  font-size: var(--text-md);
 }
 .peace-library p {
-  font-size: 8px;
+  font-size: var(--text-2xs);
   color: var(--ink-soft);
   margin-top: 3px;
 }
