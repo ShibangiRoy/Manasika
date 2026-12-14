@@ -1,3 +1,5 @@
+import { getAuthState, getIdToken, subscribeAuth, whenAuthReady } from "../lib/auth";
+
 export type CreativeMediaItem = {
   id: string;
   prompt: string;
@@ -89,17 +91,45 @@ async function apiRequest<T>(url: string, init?: RequestInit, retried = false): 
   return body as T;
 }
 
+/** Which account the stored session token belongs to ("" for a guest). Kept with the token so it survives reloads. */
+const sessionOwnerKey = "manasika-creative-media-session-owner";
+function storedOwner() {
+  try { return localStorage.getItem(sessionOwnerKey) ?? ""; } catch { return ""; }
+}
+
+// Signing in or out switches the archive: drop the session so the next call starts the right one.
+subscribeAuth(() => {
+  const { user, status } = getAuthState();
+  if (status === "loading") return;
+  const owner = user?.uid ?? "";
+  if (owner === storedOwner()) return;
+  sessionPromise = null;
+  // A guest token is kept on sign-in so the API can move the guest archive into the account.
+  // An account's token is never reused after signing out or switching accounts.
+  if (storedOwner()) {
+    try {
+      localStorage.removeItem(sessionStorageKey);
+      localStorage.removeItem(sessionOwnerKey);
+    } catch { /* ignore */ }
+  }
+});
+
 export function startCreativeSession() {
   if (!sessionPromise) {
-    sessionPromise = apiRequest<{ ready: boolean; accountType: string; token: string }>("/api/creative/session")
-      .then((session) => {
-        localStorage.setItem(sessionStorageKey, session.token);
-        return session;
-      })
-      .catch((error) => {
-        sessionPromise = null;
-        throw error;
-      });
+    sessionPromise = (async () => {
+      const { user } = await whenAuthReady();
+      const idToken = user ? await getIdToken() : null;
+      const session = await apiRequest<{ ready: boolean; accountType: string; token: string }>(
+        "/api/creative/session",
+        idToken ? { headers: { "X-Firebase-Token": idToken } } : undefined,
+      );
+      localStorage.setItem(sessionStorageKey, session.token);
+      localStorage.setItem(sessionOwnerKey, user?.uid ?? "");
+      return session;
+    })().catch((error) => {
+      sessionPromise = null;
+      throw error;
+    });
   }
   return sessionPromise;
 }

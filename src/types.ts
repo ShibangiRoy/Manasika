@@ -18,7 +18,8 @@ export type Page =
   | "companion"
   | "support"
   | "contact"
-  | "community";
+  | "community"
+  | "auth";
 
 export type IconName =
   | "home"
@@ -45,7 +46,12 @@ export type IconName =
   | "trash"
   | "clock"
   | "edit"
-  | "users";
+  | "users"
+  | "eye"
+  | "eye-off"
+  | "logout"
+  | "user"
+  | "mail";
 
 export type UserProfile = {
   name: string;

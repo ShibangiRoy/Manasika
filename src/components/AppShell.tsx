@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { navItems } from "../data/content";
 import { preloadPage } from "../lib/lazyPages";
+import { signOutAccount, useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { usePreferences } from "../lib/preferences";
-import { hrefFor } from "../lib/router";
+import { hrefFor, navigate } from "../lib/router";
 import { type Page, type UserProfile } from "../types";
+import { useFeedback } from "./Feedback";
 import { Icon } from "./Icon";
 import { Logo } from "./ui";
 
@@ -28,7 +30,19 @@ export function AppShell({
   profile: UserProfile;
 }) {
   const t = useT();
+  const account = useAuth();
+  const { toast } = useFeedback();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const signedIn = account.status === "signed-in" ? account.user : null;
+  const displayName = signedIn?.displayName || profile.name || "";
+  const signOut = async () => {
+    try {
+      await signOutAccount();
+      toast({ message: t("You’ve signed out. Guest data on this device is still here.") });
+    } catch {
+      toast({ tone: "error", message: t("Signing out didn’t work. Please try again.") });
+    }
+  };
   const { cosmicEnabled } = usePreferences();
   const visibleNav = navItems.filter((item) => cosmicEnabled || item.id !== "cosmic");
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -93,14 +107,30 @@ export function AppShell({
         <nav className="side-nav" aria-label={t("Main navigation")}>
           {visibleNav.map((item) => navLink(item, () => setMobileOpen(false)))}
         </nav>
-        <button className="profile-card" onClick={openSettings}>
-          <span className="avatar">{profile.name.trim().slice(0, 1).toUpperCase() || "M"}</span>
-          <span>
-            <b>{profile.name || t("Your space")}</b>
-            <small>{t("View preferences")}</small>
-          </span>
-          <Icon name="settings" size={17} />
-        </button>
+        {account.status === "signed-out" && (
+          <button type="button" className="sidebar-signin" onClick={() => { setMobileOpen(false); navigate("auth", { search: `?next=${encodeURIComponent(window.location.pathname)}` }); }}>
+            <Icon name="user" size={18} />
+            <span>
+              <b>{t("Sign in or create an account")}</b>
+              <small>{t("Keep your space on every device")}</small>
+            </span>
+          </button>
+        )}
+        <div className="profile-row">
+          <button className="profile-card" onClick={openSettings}>
+            <span className="avatar">{displayName.trim().slice(0, 1).toUpperCase() || "M"}</span>
+            <span>
+              <b>{displayName || t("Your space")}</b>
+              <small>{signedIn?.email ?? t("View preferences")}</small>
+            </span>
+            <Icon name="settings" size={17} />
+          </button>
+          {signedIn && (
+            <button type="button" className="icon-btn profile-signout" aria-label={t("Sign out")} title={t("Sign out")} onClick={() => void signOut()}>
+              <Icon name="logout" size={18} />
+            </button>
+          )}
+        </div>
       </aside>
       {mobileOpen && <button className="scrim" aria-label={t("Close menu")} onClick={() => setMobileOpen(false)} />}
       <main className="app-main" id="main-content">{children}</main>

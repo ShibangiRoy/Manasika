@@ -16,6 +16,12 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: [{
+    // Firebase Auth + Firestore emulators (needs Java). Account tests point the app at them.
+    command: "npx -y firebase-tools@14.27.0 emulators:start --only auth,firestore --project demo-manasika",
+    url: "http://127.0.0.1:9099",
+    timeout: 180_000,
+    reuseExistingServer: !process.env.CI,
+  }, {
     command: "node tests/fixtures/fake-providers.mjs",
     url: "http://127.0.0.1:4399/healthz",
     reuseExistingServer: false,
@@ -35,6 +41,8 @@ export default defineConfig({
       GROQ_API_KEY: "test", COMPANION_GROQ_API_KEY: "test", GROQ_API_BASE_URL: "http://127.0.0.1:4399",
       CLOUDFLARE_API_TOKEN: "test", CLOUDFLARE_ACCOUNT_ID: "test", CLOUDFLARE_API_BASE_URL: "http://127.0.0.1:4399",
       CREATIVE_MEDIA_ALLOWED_ORIGINS: `http://127.0.0.1:${port}`,
+      CSP_CONNECT_EXTRA: "http://127.0.0.1:9099 http://127.0.0.1:8085",
+      FIREBASE_PROJECT_ID: "demo-manasika", FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
       // Every test is a new browser session from the same IP; lift the abuse limits for the suite.
       SESSIONS_PER_IP_PER_HOUR: "100000", SESSIONS_GLOBAL_PER_HOUR: "100000", MEDIA_GENERATIONS_PER_IP_PER_HOUR: "100000",
       MEDIA_GLOBAL_GENERATIONS_PER_HOUR: "100", TEXT_GENERATIONS_PER_IP_PER_HOUR: "100000", TEXT_GLOBAL_GENERATIONS_PER_HOUR: "100000",

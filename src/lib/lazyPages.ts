@@ -21,6 +21,7 @@ export const ZodiacAtlas = lazyPage(() => import("../pages/cosmic/ZodiacAtlas").
 export const TarotZone = lazyPage(() => import("../pages/cosmic/TarotZone").then((m) => ({ default: m.TarotZone })));
 export const AstrologyGraph = lazyPage(() => import("../pages/cosmic/AstrologyGraph").then((m) => ({ default: m.AstrologyGraph })));
 export const MaximalAstrologyGraph = lazyPage(() => import("../pages/cosmic/AstrologyGraph").then((m) => ({ default: m.MaximalAstrologyGraph })));
+export const Auth = lazyPage(() => import("../pages/Auth").then((m) => ({ default: m.Auth })));
 export const Community = lazyPage(() => import("../pages/Community").then((m) => ({ default: m.Community })));
 
 const preloaders: Partial<Record<Page, () => Promise<unknown>>> = {
@@ -32,6 +33,7 @@ const preloaders: Partial<Record<Page, () => Promise<unknown>>> = {
   "astro-graph": AstrologyGraph.preload,
   "astro-graph-maximal": MaximalAstrologyGraph.preload,
   community: Community.preload,
+  auth: Auth.preload,
 };
 
 /** Starts downloading a section's code (e.g. on nav hover or focus). Safe to call repeatedly. */
