@@ -1,10 +1,20 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Button, Kicker, Logo, Tag } from "../components/ui";
 import { type UserProfile } from "../types";
 
-export function Onboarding({ finish }: { finish: (profile: UserProfile) => void }) {
-  const [step, setStep] = useState(0);
+export function Onboarding({ finish, onExit }: { finish: (profile: UserProfile) => void; onExit: () => void }) {
+  const [step, setStepState] = useState(0);
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
+  const stepRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
+  const setStep = (next: number) => { setDirection(next > step ? "forward" : "back"); setStepState(next); };
+  // Move focus to the new step's heading so keyboard and screen-reader users follow along.
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    const heading = stepRef.current?.querySelector<HTMLElement>("h1");
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+  }, [step]);
   const [name, setName] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [likes, setLikes] = useState<string[]>([]);
@@ -28,7 +38,9 @@ export function Onboarding({ finish }: { finish: (profile: UserProfile) => void 
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") setStep(1); }}
           placeholder="Your preferred name"
+          autoComplete="given-name"
         />
       </label>
     </div>,
@@ -66,7 +78,7 @@ export function Onboarding({ finish }: { finish: (profile: UserProfile) => void 
         <div><b>I prefer to avoid</b><div className="tag-wrap">{["Breathing exercises", "Astrology", "Group sharing", "Notifications", "Long writing", "Motivational quotes"].map((x) => <Tag key={x} active={dislikes.includes(x)} onClick={() => setDislikes((items) => items.includes(x) ? items.filter((v) => v !== x) : [...items, x])}>{x}</Tag>)}</div></div>
       </div>
       <label className="setting-row onboarding-insights">
-        <span><b>Show me a private activity summary</b><small>Uses only the sections you visit and check-ins you save on this device. No typing or message content is analyzed.</small></span>
+        <span><b>Show me a private activity summary</b><small>Uses only the check-ins and reflections you save on this device. No typing or message content is analysed.</small></span>
         <span className="switch"><input type="checkbox" checked={insightsEnabled} onChange={(event) => setInsightsEnabled(event.target.checked)} /><i /></span>
       </label>
     </div>,
@@ -80,12 +92,20 @@ export function Onboarding({ finish }: { finish: (profile: UserProfile) => void 
         There is no right place to begin. Check in with your mood, explore a topic, or simply take a
         breath.
       </p>
+      {(selected.length > 0 || likes.length > 0 || dislikes.length > 0) && (
+        <ul className="onboard-summary">
+          {selected.length > 0 && <li><Icon name="heart" size={16} /> <span>We’ll keep <b>{selected.join(", ").toLowerCase()}</b> in mind.</span></li>}
+          {likes.length > 0 && <li><Icon name="spark" size={16} /> <span>You’ll see more ideas around <b>{likes.join(", ").toLowerCase()}</b>.</span></li>}
+          {dislikes.length > 0 && <li><Icon name="close" size={16} /> <span>We’ll keep <b>{dislikes.join(", ").toLowerCase()}</b> out of your suggestions.</span></li>}
+        </ul>
+      )}
+      <small className="onboard-note">You can change all of this later in your preferences.</small>
     </div>,
   ];
   return (
     <div className="onboarding">
       <div className="onboard-aside">
-        <Logo onClick={() => {}} />
+        <Logo onClick={onExit} />
         <div>
           <span className="quote-mark">“</span>
           <blockquote>
@@ -97,17 +117,20 @@ export function Onboarding({ finish }: { finish: (profile: UserProfile) => void 
         </small>
       </div>
       <main className="onboard-main">
+        <div className="onboard-mobile-brand"><Logo onClick={onExit} /></div>
         <div className="onboard-progress">
           <span>
             Step {step + 1} of {steps.length}
           </span>
-          <div>
+          <div role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1} aria-label="Onboarding progress">
             {steps.map((_, i) => (
               <i key={i} className={i <= step ? "done" : ""} />
             ))}
           </div>
         </div>
-        {steps[step]}
+        <div className="onboard-stage" ref={stepRef} data-direction={direction} key={step}>
+          {steps[step]}
+        </div>
         <div className="onboard-actions">
           {step < steps.length - 1 ? (
             <button className="text-btn" onClick={() => setStep(step + 1)}>

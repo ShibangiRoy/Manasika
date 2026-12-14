@@ -139,7 +139,7 @@ export default function App() {
     }
   if (!preferences.cosmicEnabled && page !== "not-found" && cosmicPages.includes(page)) content = <CosmicOff />;
   if (page === "home") return <><SkipLink /><Landing setPage={setPage} /><RouteAnnouncer message={announcement} /></>;
-  if (page === "onboarding") return <><SkipLink /><Onboarding finish={finishOnboarding} /><RouteAnnouncer message={announcement} /></>;
+  if (page === "onboarding") return <><SkipLink /><Onboarding finish={finishOnboarding} onExit={() => setPage("home")} /><RouteAnnouncer message={announcement} /></>;
   return (
     <>
       <SkipLink />
