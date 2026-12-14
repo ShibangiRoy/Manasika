@@ -21,7 +21,7 @@
 .landing-nav nav button {
   border: 0;
   background: transparent;
-  font-size: 12px;
+  font-size: var(--text-base);
   font-weight: 600;
   cursor: pointer;
 }
@@ -65,7 +65,7 @@
   display: flex;
   gap: 28px;
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 .trust-row span {
@@ -125,7 +125,7 @@
 }
 .floating-card p {
   color: var(--ink-soft);
-  font-size: 9px;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin: 8px 0 4px;
@@ -208,7 +208,7 @@
   padding: 0 28px 100px;
 }
 .pillar {
-  min-height: 300px;
+  min-height: 280px;
   padding: 28px;
   border-radius: var(--radius-lg);
   position: relative;
@@ -222,9 +222,9 @@
   right: 24px;
   top: 22px;
   opacity: 0.6;
-  font-size: 11px;
+  font-size: var(--text-md);
 }
-.pillar .icon {
+.pillar > .icon {
   margin-bottom: auto;
 }
 .pillar h3 {
@@ -236,7 +236,7 @@
 .pillar p {
   color: var(--ink-soft);
   line-height: 1.65;
-  font-size: 13px;
+  font-size: var(--text-lg);
   max-width: 290px;
 }
 .pillar-1 {
@@ -324,7 +324,7 @@
   text-align: center;
 }
 .landing-footer > span {
-  font-size: 10px;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 .landing-nav nav a { color: var(--ink); text-decoration: none; transition: color 0.2s ease; }
@@ -348,4 +348,40 @@
 @media (max-width: 760px) {
   /* The nav's transparent-button reset must not strip the primary button inside the menu. */
   .landing-nav .landing-mobile-menu .btn-primary { background: var(--ink); color: white; border-radius: 999px; justify-content: center; min-height: 48px; }
+}
+
+/* Pillar links: each pillar points to the sections that deliver it. */
+.pillar-links { list-style: none; margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid rgba(51, 49, 59, 0.1); display: grid; gap: 4px; }
+.pillar-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: inherit; font-size: var(--text-lg); font-weight: 700; text-decoration: none; }
+.pillar-links a .icon { transition: transform var(--dur, 240ms) var(--ease-out, ease); }
+.pillar-links a:hover .icon { transform: translateX(3px); }
+.pillar-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Hero entrance: copy rises in, the photo settles, the floating notes drift gently. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy > * { animation: rise-in var(--dur-slow, 420ms) var(--ease-out, ease) both; }
+  .hero-copy > :nth-child(2) { animation-delay: 60ms; }
+  .hero-copy > :nth-child(3) { animation-delay: 120ms; }
+  .hero-copy > :nth-child(4) { animation-delay: 180ms; }
+  .hero-copy > :nth-child(5) { animation-delay: 240ms; }
+  .photo-frame { animation: hero-photo-in 900ms var(--ease-out, ease) both; }
+  .hero-orbit { animation: fade-in 1200ms ease both; }
+  .floating-card { animation: rise-in 600ms var(--ease-out, ease) 450ms both, hero-drift 7s ease-in-out 1.1s infinite alternate; }
+  .float-bottom { animation-delay: 600ms, 1.6s; }
+
+  .reveal-ready [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity 700ms var(--ease-out, ease), transform 700ms var(--ease-out, ease); }
+  .reveal-ready [data-reveal].is-visible { opacity: 1; transform: none; }
+  .reveal-ready .pillars[data-reveal] .pillar { opacity: 0; transform: translateY(18px); transition: opacity 600ms var(--ease-out, ease), transform 600ms var(--ease-out, ease); }
+  .reveal-ready .pillars[data-reveal] { opacity: 1; transform: none; }
+  .reveal-ready .pillars.is-visible .pillar { opacity: 1; transform: none; }
+  .reveal-ready .pillars.is-visible .pillar:nth-child(2) { transition-delay: 90ms; }
+  .reveal-ready .pillars.is-visible .pillar:nth-child(3) { transition-delay: 180ms; }
+}
+@keyframes hero-photo-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes hero-drift { to { translate: 0 -8px; } }
+@media (max-width: 620px) {
+  .feature-grid { grid-template-columns: 1fr; }
+  .feature-grid button { padding: 18px; }
+  .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-actions .btn { white-space: nowrap; }
 }

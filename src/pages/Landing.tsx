@@ -1,8 +1,24 @@
 import { useEffect, useState } from "react";
+import { useReveal } from "../lib/useReveal";
 import { Icon } from "../components/Icon";
 import { hrefFor } from "../lib/router";
 import { Button, Kicker, Logo } from "../components/ui";
 import { type IconName, type Page } from "../types";
+
+const pillars: { title: string; text: string; icon: IconName; links: [Page, string][] }[] = [
+  { title: "Understand", icon: "book", text: "Make sense of emotions and patterns through accessible psychology.", links: [["discover", "Read short articles"], ["scenario", "Practise real situations"]] },
+  { title: "Reflect", icon: "journal", text: "Pause, write, and listen to yourself without pressure or judgement.", links: [["reflection", "Write a reflection"], ["mood", "Check in with your mood"]] },
+  { title: "Grow", icon: "growth", text: "Turn small insights into boundaries, habits, and a future that feels yours.", links: [["growth", "Set a small goal"], ["student", "Plan your study week"]] },
+];
+
+const features: [Page, IconName, string, string][] = [
+  ["companion", "spark", "AI Companion", "Talk things through, any time of day."],
+  ["creative", "palette", "Creative Space", "Write, draw, and record to unwind."],
+  ["mood", "mood", "Mood Journey", "Notice patterns without scores or labels."],
+  ["peace", "leaf", "Peace Corner", "Breathing, grounding and gentle rest."],
+  ["student", "student", "Student Life", "Practical help for study and future stress."],
+  ["cosmic", "moon", "Cosmic Corner", "Playful, positive self-discovery."],
+];
 
 const landingLinks: [Page, string][] = [["discover", "Discover"], ["peace", "Peace Corner"], ["student", "Student Life"], ["cosmic", "Cosmic Corner"], ["contact", "Contact Us"]];
 
@@ -17,8 +33,9 @@ export function Landing({ setPage }: { setPage: (p: Page) => void }) {
   const link = ([page, label]: [Page, string]) => (
     <a key={page} href={hrefFor(page)} onClick={(event) => { event.preventDefault(); setMenuOpen(false); setPage(page); }}>{label}</a>
   );
+  const revealRef = useReveal<HTMLDivElement>();
   return (
-    <div className="landing">
+    <div className="landing" ref={revealRef}>
       <header className="landing-nav">
         <Logo onClick={() => setPage("home")} />
         <nav aria-label="Main">{landingLinks.map(link)}</nav>
@@ -103,7 +120,7 @@ export function Landing({ setPage }: { setPage: (p: Page) => void }) {
             <div className="botanical botanical-b">⌇</div>
           </div>
         </section>
-        <section className="intro-strip" id="explore">
+        <section className="intro-strip" id="explore" data-reveal>
           <Kicker>What is Manasika?</Kicker>
           <h2>A thoughtful companion for the days you’re growing through.</h2>
           <p>
@@ -111,33 +128,26 @@ export function Landing({ setPage }: { setPage: (p: Page) => void }) {
             inner life and student life can breathe together.
           </p>
         </section>
-        <section className="pillars">
-          {[
-            [
-              "01",
-              "Understand",
-              "Make sense of emotions and patterns through accessible psychology.",
-            ],
-            [
-              "02",
-              "Reflect",
-              "Pause, write, and listen to yourself without pressure or judgement.",
-            ],
-            [
-              "03",
-              "Grow",
-              "Turn small insights into boundaries, habits, and a future that feels yours.",
-            ],
-          ].map((p, i) => (
-            <article key={p[1]} className={`pillar pillar-${i + 1}`}>
-              <span>{p[0]}</span>
-              <Icon name={i === 0 ? "book" : i === 1 ? "journal" : "growth"} size={29} />
-              <h3>{p[1]}</h3>
-              <p>{p[2]}</p>
+        <section className="pillars" data-reveal>
+          {pillars.map((pillar, i) => (
+            <article key={pillar.title} className={`pillar pillar-${i + 1}`}>
+              <span>{String(i + 1).padStart(2, "0")}</span>
+              <Icon name={pillar.icon} size={29} />
+              <h3>{pillar.title}</h3>
+              <p>{pillar.text}</p>
+              <ul className="pillar-links" aria-label={`${pillar.title} in Manasika`}>
+                {pillar.links.map(([page, label]) => (
+                  <li key={page}>
+                    <a href={hrefFor(page)} onClick={(event) => { event.preventDefault(); setPage(page); }}>
+                      {label} <Icon name="arrow" size={14} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </article>
           ))}
         </section>
-        <section className="feature-editorial">
+        <section className="feature-editorial" data-reveal>
           <div>
             <Kicker>Made for your real life</Kicker>
             <h2>
@@ -154,30 +164,12 @@ export function Landing({ setPage }: { setPage: (p: Page) => void }) {
             </Button>
           </div>
           <div className="feature-grid">
-            {[
-              ["mood", "Mood Journey", "Notice patterns without scores or labels."],
-              ["leaf", "Peace Corner", "Breathing, grounding and gentle rest."],
-              ["student", "Student Life", "Practical help for study and future stress."],
-              ["moon", "Cosmic Corner", "Playful, positive self-discovery."],
-            ].map((f) => (
-              <button
-                key={f[1]}
-                onClick={() =>
-                  setPage(
-                    f[0] === "mood"
-                      ? "mood"
-                      : f[0] === "leaf"
-                        ? "peace"
-                        : f[0] === "student"
-                          ? "student"
-                          : "cosmic",
-                  )
-                }
-              >
-                <Icon name={f[0] as IconName} />
+            {features.map(([page, icon, title, text]) => (
+              <button key={page} type="button" onClick={() => setPage(page)}>
+                <Icon name={icon} />
                 <span>
-                  <b>{f[1]}</b>
-                  <small>{f[2]}</small>
+                  <b>{title}</b>
+                  <small>{text}</small>
                 </span>
                 <Icon name="arrow" />
               </button>
