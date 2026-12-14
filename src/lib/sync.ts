@@ -76,13 +76,24 @@ export async function startSync(uid: string, bringGuestData: boolean) {
   if (session?.uid === uid || blocked.has(uid)) return;
   stopSync();
   setStatus("syncing");
-  const { db } = await getFirebase();
-  const { collection, doc, getDocs, onSnapshot, setDoc, deleteDoc } = await import("firebase/firestore");
-  const stateRef = collection(db, "users", uid, STATE_COLLECTION);
-  const written = new Map<string, string>(); // what this device last wrote, to ignore its own echoes
+  // Register the session before any await, so a second call can't start a parallel engine
+  // that nothing would ever stop.
   let stopped = false;
   let unsubscribeSnapshot: Unsubscribe | null = null;
   let unsubscribeLocal: (() => void) | null = null;
+  session = {
+    uid,
+    stop: () => {
+      stopped = true;
+      unsubscribeSnapshot?.();
+      unsubscribeLocal?.();
+    },
+  };
+  const { db } = await getFirebase();
+  const { collection, doc, getDocs, onSnapshot, setDoc, deleteDoc } = await import("firebase/firestore");
+  if (stopped) return;
+  const stateRef = collection(db, "users", uid, STATE_COLLECTION);
+  const written = new Map<string, string>(); // what this device last wrote, to ignore its own echoes
 
   const push = async (key: string, raw: string | null) => {
     if (stopped || !isSyncedKey(key)) return;
@@ -96,15 +107,6 @@ export async function startSync(uid: string, bringGuestData: boolean) {
     } catch {
       setStatus("error");
     }
-  };
-
-  session = {
-    uid,
-    stop: () => {
-      stopped = true;
-      unsubscribeSnapshot?.();
-      unsubscribeLocal?.();
-    },
   };
 
   try {
@@ -138,6 +140,7 @@ export async function startSync(uid: string, bringGuestData: boolean) {
     writeSavedRaw(OWNER_KEY, JSON.stringify(uid), "remote");
 
     // 2. From now on: local changes go up, other devices' changes come down.
+    if (stopped) return;
     unsubscribeLocal = onSavedChange((key, raw) => { void push(key, raw); });
     unsubscribeSnapshot = onSnapshot(stateRef, (changes) => {
       for (const change of changes.docChanges()) {
@@ -166,7 +169,12 @@ export function stopSync() {
  * After signing out: removes the account's data from this device (it stays in the account),
  * so the next person on a shared computer starts with an empty guest space.
  */
-export function clearAccountDataFromDevice() {
+export function clearAccountDataFromDevice({ keepBackup = false } = {}) {
+  // Signed out before the first sync finished: keep a local copy so nothing unsynced is lost.
+  if (keepBackup) {
+    const backup = Object.fromEntries(localSyncedKeys().map((key) => [key, readRaw(key)]));
+    writeSavedRaw(GUEST_BACKUP_KEY, JSON.stringify({ savedAt: new Date().toISOString(), data: backup }), "remote");
+  }
   // Language and display settings aren't personal; keep them so the device doesn't change language.
   for (const key of localSyncedKeys()) if (key !== "manasika.preferences.v1") writeSavedRaw(key, null, "remote");
   writeSavedRaw(OWNER_KEY, null, "remote");

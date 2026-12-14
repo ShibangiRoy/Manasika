@@ -67,7 +67,7 @@ export function Creative() {
     setUploading(medium);
     try {
       const item = await addToLibraryFile(medium, file);
-      uploads[medium].setData((items) => [item, ...(items ?? [])]);
+      uploads[medium].setData((items) => [item, ...(items ?? []).filter((file) => file.id !== item.id)]);
       toast({ message: successMessage ?? `“${item.displayName}” added to your library.` });
       return true;
     } catch (error) {

@@ -35,6 +35,8 @@ function readConfig(): FirebaseWebConfig | null {
     appId: env.VITE_FIREBASE_APP_ID,
     messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
     storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
+    // Local development: VITE_FIREBASE_EMULATORS=true uses the emulators' default ports.
+    ...(env.VITE_FIREBASE_EMULATORS === "true" ? { emulators: { auth: "http://127.0.0.1:9099", firestore: "127.0.0.1:8085", storage: "127.0.0.1:9199" } } : {}),
   };
   return config.apiKey && config.authDomain && config.projectId && config.appId ? (config as FirebaseWebConfig) : null;
 }
