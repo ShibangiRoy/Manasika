@@ -17,7 +17,10 @@ export function AccountSync() {
     if (auth.status === "signed-out") {
       stopSync();
       // Data on this device belonged to an account that is no longer signed in: remove it.
-      if (readSavedValue<string>("manasika.sync.owner.v1", "")) clearAccountDataFromDevice();
+      const owned = Boolean(readSavedValue<string>("manasika.sync.owner.v1", ""));
+      if (owned) clearAccountDataFromDevice();
+      // Signed in on this page but signed out before the first sync finished.
+      else if (asked.current) clearAccountDataFromDevice({ keepBackup: true });
       asked.current = null;
       return;
     }
