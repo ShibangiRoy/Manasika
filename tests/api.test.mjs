@@ -179,6 +179,27 @@ test("security and cache headers", async () => {
   assert.doesNotMatch(dataset.headers.get("cache-control") || "", /immutable/);
 });
 
+test("health check: JSON for scripts, a status page for people, nothing secret", async () => {
+  const json = await fetch(`${base}/healthz`);
+  assert.equal(json.status, 200);
+  const report = await json.json();
+  assert.equal(report.status, "ok");
+  assert.equal(report.checks.database, "ok");
+  assert.equal(typeof report.uptimeSeconds, "number");
+  assert.equal(report.features.companion, "offline-notes");
+  assert.equal(report.features.accounts, true);
+
+  const page = await fetch(`${base}/healthz`, { headers: { Accept: "text/html" } });
+  assert.match(page.headers.get("content-type") || "", /text\/html/);
+  const html = await page.text();
+  assert.match(html, /All systems go/);
+  assert.match(html, /What’s switched on/);
+  assert.equal((await (await fetch(`${base}/healthz?format=json`, { headers: { Accept: "text/html" } })).json()).status, "ok");
+  for (const text of [JSON.stringify(report), html]) {
+    assert.doesNotMatch(text, /gpt-oss|llama|flux|secret|token|api[_-]?key/i);
+  }
+});
+
 test("status does not reveal the model name", async () => {
   const status = await (await fetch(`${base}/api/creative/status`, authed(statusToken))).json();
   assert.equal(status.providerConfigured, false);

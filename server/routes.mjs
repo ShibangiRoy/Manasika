@@ -10,6 +10,7 @@ import { creativeUploadDto, creativeUploadTypes, generateCreativeText, generateI
 import { deleteTrainingExamples, insertTrainingConsent, trainingDatabase } from "./database.mjs";
 import { ensureSession, firebaseAccountId, readBinary, readJson, sendJson, sessionAccount } from "./http.mjs";
 import { verifyFirebaseIdToken } from "./firebaseAuth.mjs";
+import { healthPage, healthReport } from "./health.mjs";
 import { deleteCommunityPostsFor, handleCommunity } from "./community.mjs";
 import { deleteAccountRecords, countTrainingArtwork, sumUploadBytesForAccount, sumUploadBytesTotal, deleteCreativeUpload, deleteMedia, getCreativeUpload, getMedia, insertCreativeInput, insertCreativeUpload, listCreativeUploads, listMedia, renameCreativeUpload } from "./queries.mjs";
 
@@ -53,14 +54,21 @@ function cacheControlFor(file) {
 
 export async function handleRequest(req, res) {
   for (const [name, value] of Object.entries(securityHeaders)) res.setHeader(name, value);
-  if (req.url === "/healthz") {
+  if (req.url === "/healthz" || req.url?.startsWith("/healthz?")) {
     const origin = req.headers.origin;
     if (origin && allowedOrigins.has(origin)) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
     }
-    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
-    return res.end("ok");
+    // People get a status page; scripts and Render's health check get JSON. 503 only if the database is down.
+    const report = healthReport();
+    const status = report.status === "ok" ? 200 : 503;
+    const wantsHtml = !req.url.includes("format=json") && String(req.headers.accept || "").includes("text/html");
+    if (wantsHtml) {
+      res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", Vary: "Accept" });
+      return res.end(healthPage(report));
+    }
+    return sendJson(res, status, report);
   }
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const pathname = url.pathname;
