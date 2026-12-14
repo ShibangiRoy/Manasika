@@ -107,7 +107,7 @@
   color: var(--sage-deep);
 }
 .scenario-feedback h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 20px;
   font-weight: 400;
 }

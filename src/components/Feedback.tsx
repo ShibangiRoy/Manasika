@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { translate } from "../lib/i18n";
 import { Icon } from "./Icon";
 import { Button, Modal } from "./ui";
 
@@ -38,15 +39,15 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   return (
     <FeedbackContext.Provider value={value}>
       {children}
-      <div className="toast-region" role="region" aria-label="Notifications">
+      <div className="toast-region" role="region" aria-label={translate("Notifications")}>
         {toasts.map((item) => <ToastItem key={item.id} item={item} dismiss={dismiss} />)}
       </div>
       {confirmRequest && (
         <Modal title={confirmRequest.title} close={() => answer(false)}>
           <p className="confirm-message">{confirmRequest.message}</p>
           <div className="modal-actions">
-            <Button variant="ghost" onClick={() => answer(false)}>{confirmRequest.cancelLabel ?? "Cancel"}</Button>
-            <Button variant={confirmRequest.danger ? "danger" : "primary"} onClick={() => answer(true)}>{confirmRequest.confirmLabel ?? "Confirm"}</Button>
+            <Button variant="ghost" onClick={() => answer(false)}>{confirmRequest.cancelLabel ?? translate("Cancel")}</Button>
+            <Button variant={confirmRequest.danger ? "danger" : "primary"} onClick={() => answer(true)}>{confirmRequest.confirmLabel ?? translate("Confirm")}</Button>
           </div>
         </Modal>
       )}
@@ -79,7 +80,7 @@ function ToastItem({ item, dismiss }: { item: Toast; dismiss: (id: number) => vo
           {item.action.label}
         </button>
       )}
-      <button type="button" className="toast-close" aria-label="Dismiss notification" onClick={() => dismiss(item.id)}>
+      <button type="button" className="toast-close" aria-label={translate("Dismiss notification")} onClick={() => dismiss(item.id)}>
         <Icon name="close" size={14} />
       </button>
     </div>

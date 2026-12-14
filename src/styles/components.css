@@ -118,7 +118,7 @@
 }
 .logo b {
   display: block;
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 18px;
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -174,7 +174,7 @@ h1[tabindex="-1"]:focus {
   max-width: 560px;
 }
 .not-found-code {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: clamp(64px, 12vw, 120px);
   line-height: 1;
   margin: 0;

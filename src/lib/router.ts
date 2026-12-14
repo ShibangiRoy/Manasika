@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { type Page } from "../types";
+import { translate } from "./i18n";
+import { usePreferences } from "./preferences";
 
 /** Every page's URL and document title. Paths are relative to the app's base URL. */
 export const routes: Record<Page, { path: string; title: string }> = {
@@ -54,8 +56,8 @@ export function hrefFor(page: Page) {
 }
 
 export function titleFor(page: Page | "not-found") {
-  if (page === "not-found") return "Page not found · Manasika";
-  return page === "home" ? routes.home.title : `${routes[page].title} · Manasika`;
+  if (page === "not-found") return `${translate("Page not found")} · Manasika`;
+  return page === "home" ? translate(routes.home.title) : `${translate(routes[page].title)} · Manasika`;
 }
 
 type Listener = (route: Route) => void;
@@ -109,9 +111,10 @@ export function useRoute() {
       listeners.delete(onChange);
     };
   }, []);
+  const { language } = usePreferences();
   useEffect(() => {
     document.title = titleFor(route.page);
-  }, [route.page]);
+  }, [route.page, language]);
   return route;
 }
 

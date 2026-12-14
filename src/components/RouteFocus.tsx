@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useT } from "../lib/i18n";
 
 /**
  * After each navigation (not the first page load), moves focus to the new page's main heading
@@ -38,6 +39,7 @@ export function RouteAnnouncer({ message }: { message: string }) {
 
 /** First focusable element on every page: jumps keyboard users past the navigation. */
 export function SkipLink() {
+  const t = useT();
   return (
     <a className="skip-link" href="#main-content" onClick={(event) => {
       const main = document.getElementById("main-content");
@@ -46,7 +48,7 @@ export function SkipLink() {
       main.setAttribute("tabindex", "-1");
       main.focus();
     }}>
-      Skip to content
+      {t("Skip to content")}
     </a>
   );
 }

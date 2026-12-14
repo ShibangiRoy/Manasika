@@ -117,7 +117,7 @@
   color: var(--ink-soft);
 }
 .seeking-help blockquote {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 21px;
   line-height: 1.5;
   margin: 0;

@@ -153,7 +153,7 @@
   padding: 20px 0;
 }
 .article summary {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 20px;
   cursor: pointer;
 }

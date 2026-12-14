@@ -175,7 +175,7 @@
   color: var(--lavender-deep);
 }
 .cosmic-bottom h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 22px;
   font-weight: 400;
   margin: 12px 0 5px;

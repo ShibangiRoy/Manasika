@@ -1,7 +1,7 @@
 /* Theme tokens and element defaults. */
 @theme {
-  --font-sans: "Manrope", sans-serif;
-  --font-serif: "DM Serif Display", serif;
+  --font-sans: "Manrope", "Noto Sans Devanagari", sans-serif;
+  --font-serif: "DM Serif Display", "Noto Serif Devanagari", serif;
 }
 
 :root {
@@ -62,7 +62,7 @@
   /* Motion tokens (--ease-*, --dur-*) live at the top of motion.css. */
   color: var(--ink);
   background: var(--cream);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Devanagari", sans-serif;
   font-synthesis: none;
 }
 
@@ -102,7 +102,7 @@
   }
   h1,
   h2 {
-    font-family: "DM Serif Display", serif;
+    font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
     font-weight: 400;
   }
   button:focus-visible,

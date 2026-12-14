@@ -35,7 +35,7 @@
   gap: 8px;
 }
 .growth-ring b {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 48px;
   font-weight: 400;
 }
@@ -63,7 +63,7 @@
   color: var(--lavender-deep);
 }
 .stats-grid b {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-size: 24px;
   font-weight: 400;
 }
@@ -136,7 +136,7 @@
   color: var(--ink-soft);
 }
 .milestone-list h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "DM Serif Display", "Noto Serif Devanagari", serif;
   font-weight: 400;
   font-size: 17px;
   margin: 3px 0;

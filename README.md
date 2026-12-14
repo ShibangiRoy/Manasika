@@ -24,6 +24,7 @@ Manasika is a student wellness web app: mood check-ins, reflection, guided calm 
 - [Verify a deployment](#verify-a-deployment)
 - [Troubleshooting](#troubleshooting)
 - [AI safety and guardrails](#ai-safety-and-guardrails)
+- [Languages](#languages)
 - [Data, storage and privacy](#data-storage-and-privacy)
 - [Optional extras](#optional-extras)
 
@@ -321,7 +322,7 @@ Manasika is used by students who may be struggling, so every AI reply passes thr
 
 **AI Companion pipeline** (`server/routes.mjs` → `companionReply`):
 
-1. **Crisis and medical checks first.** Messages about suicide, self-harm or harming others get a fixed reply with verified crisis lines (Tele-MANAS 14416, 988, local emergency numbers, findahelpline.com). Requests for a diagnosis or medication advice get a fixed boundary reply. These replies never go to a model and are never rate-limited.
+1. **Crisis and medical checks first.** Messages about suicide, self-harm or harming others (in English, Hindi or Hinglish) get a fixed reply with verified crisis lines (Tele-MANAS 14416, 988, local emergency numbers, findahelpline.com). Requests for a diagnosis or medication advice get a fixed boundary reply. These replies never go to a model and are never rate-limited.
 2. **Rate limits** per session, per IP and globally.
 3. **Input moderation** (`openai/gpt-oss-safeguard-20b` on Groq with a Manasika-specific policy; optional). It catches self-harm wording the rules missed (and answers with the crisis reply) and refuses requests unrelated to wellbeing that are unsafe.
 4. **Retrieval** from curated topics, filtered support examples and public-domain literature. Off-topic or unsafe dataset replies are skipped. Messages that look like prompt injection are answered without retrieved memory.
@@ -340,6 +341,16 @@ Manasika is used by students who may be struggling, so every AI reply passes thr
 - Opt-in community examples are treated as untrusted data: they're kept out of the system prompt and filtered for instruction-like text.
 
 **What this doesn't do:** the rules and moderation reduce risk but can't guarantee safe output. Manasika is not a crisis service, and the UI says so. Add every new missed phrasing to `tests/companionSafety.test.mjs`.
+
+## Languages
+
+The interface is available in English and Hindi (Settings → Language, or the toggle on the landing page). The choice is stored with the other preferences and sets `<html lang>`.
+
+- `src/lib/i18n.ts`: `useT()` / `translate()`. Strings are keyed by their English text, so anything untranslated falls back to English.
+- `src/data/i18n/hi.ts`: Hindi strings. Placeholders such as `{name}` must appear in both versions.
+- `tests/i18n.test.mjs` fails if a string wrapped in `t()` has no Hindi entry.
+
+Translated today: navigation, landing page, onboarding, My Space, mood check-in, Settings, the AI Companion screen and Find Support. Articles and practices are English-only for now. To translate another page, wrap its strings in `t()` and add the Hindi entries.
 
 ## Data, storage and privacy
 

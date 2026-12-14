@@ -3,6 +3,7 @@ import { useFeedback } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { RichText } from "../components/RichText";
 import { Button, PageHeader } from "../components/ui";
+import { translate, useT } from "../lib/i18n";
 import { type CompanionReply, getCompanionReply } from "../services/companionDataset";
 import { type CompanionTurn } from "../services/creativeMediaApi";
 import { type IconName, type Page, type UserProfile } from "../types";
@@ -37,8 +38,14 @@ function welcome(profile: UserProfile): Message {
   return {
     id: "welcome",
     from: "ai",
-    text: `Hi${profile.name ? ` ${profile.name}` : ""}. I’m here to help you think things through — without judging or diagnosing. Share what’s on your mind, and I’ll respond directly and with care.`,
+    text: welcomeText(profile),
   };
+}
+
+/** The greeting follows the current language (it is re-rendered, not stored text). */
+function welcomeText(profile: UserProfile) {
+  const intro = profile.name ? translate("Hi {name}.", { name: profile.name }) : translate("Hi.");
+  return `${intro} ${translate("I’m here to help you think things through — without judging or diagnosing. Share what’s on your mind, and I’ll respond directly and with care.")}`;
 }
 
 function loadConversation(profile: UserProfile): Message[] {
@@ -56,6 +63,7 @@ const contextKinds = new Set<Message["status"]>([undefined, "ok", "safety", "off
 
 export function Companion({ setPage, profile }: { setPage: (p: Page) => void; profile: UserProfile }) {
   const { confirm } = useFeedback();
+  const t = useT();
   const [messages, setMessages] = useState<Message[]>(() => loadConversation(profile));
   const [text, setText] = useState("");
   const [waiting, setWaiting] = useState(false);
@@ -111,7 +119,7 @@ export function Companion({ setPage, profile }: { setPage: (p: Page) => void; pr
 
   const newChat = async () => {
     if (messages.length > 1) {
-      const ok = await confirm({ title: "Start a new chat?", message: "This conversation will be cleared from this browser.", confirmLabel: "Start new chat" });
+      const ok = await confirm({ title: t("Start a new chat?"), message: t("This conversation will be cleared from this browser."), confirmLabel: t("Start new chat") });
       if (!ok) return;
     }
     setMessages([welcome(profile)]);
@@ -121,20 +129,20 @@ export function Companion({ setPage, profile }: { setPage: (p: Page) => void; pr
   return (
     <div className="page companion-page">
       <PageHeader
-        eyebrow="AI Companion"
-        title="A thoughtful space to talk it through."
-        text="An AI companion for everyday worries and study stress. It can’t diagnose, provide therapy, or help in an emergency."
+        eyebrow={t("AI Companion")}
+        title={t("A thoughtful space to talk it through.")}
+        text={t("An AI companion for everyday worries and study stress. It can’t diagnose, provide therapy, or help in an emergency.")}
         action={
           <Button variant="secondary" onClick={() => setPage("support")} icon="heart">
-            Professional & crisis support
+            {t("Professional & crisis support")}
           </Button>
         }
       />
       <div className="chat-shell">
-        <section className="chat-panel" aria-label="Conversation">
+        <section className="chat-panel" aria-label={t("Conversation")}>
           <div className="chat-toolbar">
-            <span className="chat-toolbar-title"><span className="chat-live-dot" aria-hidden="true" /> Companion</span>
-            <button type="button" className="chat-new" onClick={() => void newChat()}><Icon name="plus" size={15} /> New chat</button>
+            <span className="chat-toolbar-title"><span className="chat-live-dot" aria-hidden="true" /> {t("Companion")}</span>
+            <button type="button" className="chat-new" onClick={() => void newChat()}><Icon name="plus" size={15} /> {t("New chat")}</button>
           </div>
           <div className="chat-messages" ref={listRef} role="log" aria-live="polite" aria-relevant="additions">
             {messages.map((m) => (
@@ -143,7 +151,7 @@ export function Companion({ setPage, profile }: { setPage: (p: Page) => void; pr
                 {m.from === "user" ? (
                   <p>{m.text}</p>
                 ) : m.status === "pending" ? (
-                  <div className="message-content typing" role="status" aria-label="Companion is typing">
+                  <div className="message-content typing" role="status" aria-label={t("Companion is typing")}>
                     <span /><span /><span />
                   </div>
                 ) : (
@@ -151,12 +159,12 @@ export function Companion({ setPage, profile }: { setPage: (p: Page) => void; pr
                     {m.status === "rate-limited" ? (
                       <div className="message-notice" role="alert">
                         <p>{m.text}</p>
-                        <button type="button" onClick={() => retry(m)}>Try again</button>
+                        <button type="button" onClick={() => retry(m)}>{t("Try again")}</button>
                       </div>
                     ) : (
-                      <RichText text={m.text} className="rich-text-inline" />
+                      <RichText text={m.id === "welcome" ? welcomeText(profile) : m.text} className="rich-text-inline" />
                     )}
-                    {m.status === "offline" && <small className="message-tag"><Icon name="lock" size={12} /> Offline reply from saved support notes</small>}
+                    {m.status === "offline" && <small className="message-tag"><Icon name="lock" size={12} /> {t("Offline reply from saved support notes")}</small>}
                   </div>
                 )}
               </div>
@@ -165,12 +173,12 @@ export function Companion({ setPage, profile }: { setPage: (p: Page) => void; pr
           {messages.length <= 1 && (
             <div className="quick-prompts">
               {starters.map((q) => (
-                <button key={q} type="button" onClick={() => void send(q)} disabled={waiting}>{q}</button>
+                <button key={q} type="button" onClick={() => void send(t(q))} disabled={waiting}>{t(q)}</button>
               ))}
             </div>
           )}
           <form className="chat-input" onSubmit={(event) => { event.preventDefault(); void send(); }}>
-            <label htmlFor={inputId} className="visually-hidden">Message the Companion</label>
+            <label htmlFor={inputId} className="visually-hidden">{t("Message the Companion")}</label>
             <textarea
               id={inputId}
               value={text}
@@ -181,16 +189,16 @@ export function Companion({ setPage, profile }: { setPage: (p: Page) => void; pr
                   void send();
                 }
               }}
-              placeholder="Write what’s on your mind…"
+              placeholder={t("Write what’s on your mind…")}
               maxLength={4000}
               rows={1}
             />
-            <button type="submit" aria-label="Send message" disabled={waiting || !text.trim()}>
+            <button type="submit" aria-label={t("Send message")} disabled={waiting || !text.trim()}>
               <Icon name="arrow" />
             </button>
           </form>
           <small className="chat-disclaimer">
-            <Icon name="lock" /> AI replies can be wrong. Avoid sharing names or identifying details. Enter to send · Shift+Enter for a new line.
+            <Icon name="lock" /> {t("AI replies can be wrong. Avoid sharing names or identifying details. Enter to send · Shift+Enter for a new line.")}
           </small>
         </section>
         <aside className="chat-side">
@@ -198,25 +206,25 @@ export function Companion({ setPage, profile }: { setPage: (p: Page) => void; pr
             <span className="ai-orb">
               <Icon name="spark" />
             </span>
-            <h3>Here with curiosity</h3>
-            <p>It remembers this conversation until you start a new chat or close the tab.</p>
+            <h3>{t("Here with curiosity")}</h3>
+            <p>{t("It remembers this conversation until you start a new chat or close the tab.")}</p>
           </div>
-          <h3>Try asking</h3>
+          <h3>{t("Try asking")}</h3>
           {topics.map(([icon, label, prompt]) => (
-            <button key={label} type="button" onClick={() => void send(prompt)} disabled={waiting}>
+            <button key={label} type="button" onClick={() => void send(t(prompt))} disabled={waiting}>
               <Icon name={icon} />
-              {label}
+              {t(label)}
               <Icon name="arrow" />
             </button>
           ))}
           <div className="safety-note">
             <Icon name="heart" />
             <p>
-              <b>Need urgent support?</b>
+              <b>{t("Need urgent support?")}</b>
               <br />
-              Manasika is not an emergency service.
+              {t("Manasika is not an emergency service.")}
             </p>
-            <button type="button" onClick={() => setPage("support")}>Find verified help</button>
+            <button type="button" onClick={() => setPage("support")}>{t("Find verified help")}</button>
           </div>
         </aside>
       </div>
