@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Manasika Firebase Storage rules (optional; Storage needs the Blaze plan).
+// Each person reads, writes and deletes only their own library files, with the same size and
+// type limits as the API: images for Art, audio or text for Music, documents for Stories.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function allowedType(medium) {
+      return (medium == 'image' && request.resource.contentType.matches('image/(png|jpeg|webp|gif)'))
+        || (medium == 'music' && request.resource.contentType.matches('audio/.*|text/plain'))
+        || (medium == 'story' && request.resource.contentType.matches('text/(plain|markdown)|application/(pdf|rtf|vnd[.]openxmlformats-officedocument[.]wordprocessingml[.]document)'));
+    }
+
+    match /users/{uid}/library/{medium}/{file} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && medium in ['image', 'music', 'story']
+        && request.resource.size > 0
+        && request.resource.size <= 25 * 1024 * 1024
+        && allowedType(medium);
+    }
+  }
+}

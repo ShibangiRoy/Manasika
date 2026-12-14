@@ -2,8 +2,9 @@ import { useId, useState } from "react";
 import { authErrorMessage, changeEmail, changePassword, deleteAccount, resendVerification, signOutAccount, updateDisplayName, type AccountUser } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { navigate } from "../lib/router";
-import { clearAccountDataFromDevice, deleteSyncedData, stopSync } from "../lib/sync";
+import { blockSync, clearAccountDataFromDevice, deleteSyncedData, resumeSync } from "../lib/sync";
 import { deleteAccountArchive } from "../services/creativeMediaApi";
+import { deletePermanentLibrary } from "../services/creativeLibrary";
 import { useFeedback } from "./Feedback";
 import { Icon } from "./Icon";
 import { Button } from "./ui";
@@ -78,11 +79,17 @@ export function AccountSettings({ user, close }: { user: AccountUser; close: () 
     });
     if (!sure) return;
     await run(async () => {
-      stopSync();
-      await deleteAccount(usesPassword ? currentPassword : undefined, async (uid, idToken) => {
-        await deleteSyncedData(uid);
-        await deleteAccountArchive(idToken);
-      });
+      blockSync(user.uid);
+      try {
+        await deleteAccount(usesPassword ? currentPassword : undefined, async (uid, idToken) => {
+          await deleteSyncedData(uid);
+          await deletePermanentLibrary(uid);
+          await deleteAccountArchive(idToken);
+        });
+      } catch (error) {
+        resumeSync(user.uid);
+        throw error;
+      }
       clearAccountDataFromDevice();
       close();
       navigate("home");

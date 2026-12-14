@@ -18,7 +18,8 @@ const emptyText = {
   story: "Save your stories, or upload TXT, Markdown, PDF, DOCX or RTF files.",
 };
 
-export function CreativeLibrary({ medium, items, loading, slow, error, onRetry, uploading, onUpload, onRename, onDelete, onDownload }: {
+export function CreativeLibrary({ permanent = false, medium, items, loading, slow, error, onRetry, uploading, onUpload, onRename, onDelete, onDownload }: {
+  permanent?: boolean;
   medium: CreativeUploadMedium;
   items: CreativeUpload[];
   loading: boolean;
@@ -38,7 +39,7 @@ export function CreativeLibrary({ medium, items, loading, slow, error, onRetry, 
         <div>
           <Kicker>Private library</Kicker>
           <h2>{labels[medium]}</h2>
-          <p>Only you can see these · up to 25 MB per file</p>
+          <p>{permanent ? "Kept permanently in your account · only you can see these · up to 25 MB per file" : "Only you can see these · up to 25 MB per file"}</p>
         </div>
         <label className={`upload-btn ${unavailable || uploading ? "disabled" : ""}`}>
           <input type="file" accept={accepts[medium]} disabled={unavailable || uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) onUpload(file); event.currentTarget.value = ""; }} />

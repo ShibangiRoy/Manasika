@@ -17,8 +17,8 @@ export type FirebaseWebConfig = {
   appId: string;
   messagingSenderId?: string;
   storageBucket?: string;
-  /** Local emulator hosts, e.g. { auth: "http://127.0.0.1:9099", firestore: "127.0.0.1:8085" }. */
-  emulators?: { auth?: string; firestore?: string };
+  /** Local emulator hosts, e.g. { auth: "http://127.0.0.1:9099", firestore: "127.0.0.1:8085", storage: "127.0.0.1:9199" }. */
+  emulators?: { auth?: string; firestore?: string; storage?: string };
 };
 
 declare global {

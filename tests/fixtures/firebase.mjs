@@ -4,7 +4,8 @@ export const emulatorConfig = {
   authDomain: "demo-manasika.firebaseapp.com",
   projectId: "demo-manasika",
   appId: "1:000000000000:web:demo",
-  emulators: { auth: "http://127.0.0.1:9099", firestore: "127.0.0.1:8085" },
+  storageBucket: "demo-manasika.appspot.com",
+  emulators: { auth: "http://127.0.0.1:9099", firestore: "127.0.0.1:8085", storage: "127.0.0.1:9199" },
 };
 
 export async function useFirebaseEmulators(page) {

@@ -241,7 +241,8 @@ export async function downloadCreativeFile(id: string) {
  * <img src> cannot send, so the image is fetched here and shown from a temporary blob: URL.
  * The caller must release the URL with URL.revokeObjectURL when done.
  */
-export async function loadCreativeMediaObjectUrl(path: string, retried = false): Promise<string> {
+/** Loads a saved image's bytes from the archive (the file endpoint needs the session token). */
+export async function loadCreativeMediaBlob(path: string, retried = false): Promise<Blob> {
   await startCreativeSession();
   const headers = new Headers();
   const token = localStorage.getItem(sessionStorageKey);
@@ -249,12 +250,16 @@ export async function loadCreativeMediaObjectUrl(path: string, retried = false):
   const response = await fetch(`${apiBase}${path}`, { headers, credentials: apiBase ? "omit" : "same-origin" });
   if (response.status === 401 && !retried) {
     sessionPromise = null;
-    return loadCreativeMediaObjectUrl(path, true);
+    return loadCreativeMediaBlob(path, true);
   }
   if (!response.ok) throw new Error(`Saved image could not be loaded (${response.status}).`);
   const blob = await response.blob();
   if (!blob.type.startsWith("image/")) throw new Error("Saved image has an unexpected format.");
-  return URL.createObjectURL(blob);
+  return blob;
+}
+
+export async function loadCreativeMediaObjectUrl(path: string): Promise<string> {
+  return URL.createObjectURL(await loadCreativeMediaBlob(path));
 }
 
 export function generateCreativeImage(prompt: string) {

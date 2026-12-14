@@ -17,7 +17,7 @@ import { deleteAccountRecords, countTrainingArtwork, sumUploadBytesForAccount, s
  * Security headers for every response. Keep in sync with the static-site headers in render.yaml.
  * React sets inline style attributes, so style-src needs 'unsafe-inline'; scripts do not.
  */
-const firebaseConnectSources = "https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com";
+const firebaseConnectSources = "https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://firebasestorage.googleapis.com https://www.googleapis.com";
 const securityHeaders = {
   "Content-Security-Policy": [
     "default-src 'self'",

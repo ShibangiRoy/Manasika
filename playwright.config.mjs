@@ -17,7 +17,7 @@ export default defineConfig({
   ],
   webServer: [{
     // Firebase Auth + Firestore emulators (needs Java). Account tests point the app at them.
-    command: "npx -y firebase-tools@14.27.0 emulators:start --only auth,firestore --project demo-manasika",
+    command: "npx -y firebase-tools@14.27.0 emulators:start --only auth,firestore,storage --project demo-manasika",
     url: "http://127.0.0.1:9099",
     timeout: 180_000,
     reuseExistingServer: !process.env.CI,
@@ -41,7 +41,7 @@ export default defineConfig({
       GROQ_API_KEY: "test", COMPANION_GROQ_API_KEY: "test", GROQ_API_BASE_URL: "http://127.0.0.1:4399",
       CLOUDFLARE_API_TOKEN: "test", CLOUDFLARE_ACCOUNT_ID: "test", CLOUDFLARE_API_BASE_URL: "http://127.0.0.1:4399",
       CREATIVE_MEDIA_ALLOWED_ORIGINS: `http://127.0.0.1:${port}`,
-      CSP_CONNECT_EXTRA: "http://127.0.0.1:9099 http://127.0.0.1:8085",
+      CSP_CONNECT_EXTRA: "http://127.0.0.1:9099 http://127.0.0.1:8085 http://127.0.0.1:9199",
       FIREBASE_PROJECT_ID: "demo-manasika", FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099", FIRESTORE_EMULATOR_HOST: "127.0.0.1:8085",
       COMMUNITY_POSTS_PER_IP_PER_HOUR: "100000",
       // Every test is a new browser session from the same IP; lift the abuse limits for the suite.
