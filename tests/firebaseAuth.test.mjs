@@ -23,7 +23,7 @@ function token(claims = {}, { kid = "key-1", key = privateKey, alg = "RS256" } =
 const verifyOptions = { projectId, keys, now, emulator: false };
 
 test("a valid token returns the account", async () => {
-  assert.deepEqual(await verifyFirebaseIdToken(token(), verifyOptions), { uid: "uid-123", email: "asha@example.com", emailVerified: true });
+  assert.deepEqual(await verifyFirebaseIdToken(token(), verifyOptions), { uid: "uid-123", email: "asha@example.com", emailVerified: true, name: null });
 });
 
 test("expired tokens are rejected", async () => {

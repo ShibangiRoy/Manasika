@@ -73,6 +73,10 @@ services:
       # so their creative archive and limits follow their account. No service-account key needed.
       - key: FIREBASE_PROJECT_ID
         sync: false
+      # Optional: service-account JSON (Project settings → Service accounts → Generate new private key)
+      # pasted as one line. Turns on the shared, moderated community; the API is the only writer.
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
       - key: MANASIKA_MEDIA_DATA_DIR
         value: /app/data
       - key: CREATIVE_MEDIA_ALLOWED_ORIGINS

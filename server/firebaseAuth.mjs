@@ -73,6 +73,7 @@ function claimsFrom(payload) {
     uid: payload.sub,
     email: typeof payload.email === "string" ? payload.email : null,
     emailVerified: payload.email_verified === true,
+    name: typeof payload.name === "string" ? payload.name : null,
   };
 }
 

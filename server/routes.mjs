@@ -10,6 +10,7 @@ import { creativeUploadDto, creativeUploadTypes, generateCreativeText, generateI
 import { deleteTrainingExamples, insertTrainingConsent, trainingDatabase } from "./database.mjs";
 import { ensureSession, firebaseAccountId, readBinary, readJson, sendJson, sessionAccount } from "./http.mjs";
 import { verifyFirebaseIdToken } from "./firebaseAuth.mjs";
+import { deleteCommunityPostsFor, handleCommunity } from "./community.mjs";
 import { deleteAccountRecords, countTrainingArtwork, sumUploadBytesForAccount, sumUploadBytesTotal, deleteCreativeUpload, deleteMedia, getCreativeUpload, getMedia, insertCreativeInput, insertCreativeUpload, listCreativeUploads, listMedia, renameCreativeUpload } from "./queries.mjs";
 
 /**
@@ -64,7 +65,7 @@ export async function handleRequest(req, res) {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const pathname = url.pathname;
 
-  if (pathname.startsWith("/api/creative/")) {
+  if (pathname.startsWith("/api/creative/") || pathname.startsWith("/api/community/")) {
     const origin = req.headers.origin;
     if (origin && !allowedOrigins.has(origin)) return sendJson(res, 403, { error: "This app origin is not allowed to use the media service." });
     if (origin) {
@@ -84,12 +85,21 @@ export async function handleRequest(req, res) {
       if (session.error) return sendJson(res, 401, { error: "Your sign-in has expired. Please log in again." });
       return sendJson(res, 200, { ready: true, accountType: session.accountType, token: session.token });
     }
+    if (pathname.startsWith("/api/community/")) {
+      try {
+        return await handleCommunity(req, res, pathname);
+      } catch (error) {
+        console.warn("Community request failed:", error?.message || error);
+        return sendJson(res, 502, { error: "The community is having trouble right now. Please try again in a moment." });
+      }
+    }
     // Account deletion: proves who's asking with a fresh Firebase ID token, then removes the archive.
     if (req.method === "DELETE" && pathname === "/api/creative/account") {
       const token = req.headers["x-firebase-token"];
       let claims = null;
       try { claims = typeof token === "string" ? await verifyFirebaseIdToken(token) : null; } catch { claims = null; }
       if (!claims) return sendJson(res, 401, { error: "Please log in again to delete your account." });
+      await deleteCommunityPostsFor(claims.uid).catch((error) => console.warn("Could not remove community posts:", error?.message || error));
       const files = deleteAccountRecords(firebaseAccountId(claims.uid));
       await Promise.all(files.map((file) => rm(file, { force: true }).catch(() => {})));
       return sendJson(res, 200, { deleted: true });
