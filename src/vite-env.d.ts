@@ -7,4 +7,6 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_APP_ID?: string;
   readonly VITE_FIREBASE_MESSAGING_SENDER_ID?: string;
   readonly VITE_FIREBASE_STORAGE_BUCKET?: string;
+  /** "true" connects to the local Firebase emulators (development only). */
+  readonly VITE_FIREBASE_EMULATORS?: string;
 }
