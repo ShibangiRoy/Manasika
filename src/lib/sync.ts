@@ -55,6 +55,17 @@ export function deviceHasGuestData(uid: string) {
 }
 
 type Session = { uid: string; stop: () => void };
+/** Accounts being deleted: sync must never start again for them (it would re-upload the data). */
+const blocked = new Set<string>();
+export function blockSync(uid: string) {
+  blocked.add(uid);
+  stopSync();
+}
+/** Deletion didn't go ahead (e.g. wrong password): resume syncing. */
+export function resumeSync(uid: string) {
+  blocked.delete(uid);
+  void startSync(uid, true);
+}
 let session: Session | null = null;
 
 /**
@@ -62,7 +73,7 @@ let session: Session | null = null;
  * is merged into the account (true) or replaced by the account's (false).
  */
 export async function startSync(uid: string, bringGuestData: boolean) {
-  if (session?.uid === uid) return;
+  if (session?.uid === uid || blocked.has(uid)) return;
   stopSync();
   setStatus("syncing");
   const { db } = await getFirebase();

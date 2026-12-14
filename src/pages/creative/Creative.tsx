@@ -1,18 +1,20 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFeedback } from "../../components/Feedback";
 import { Icon } from "../../components/Icon";
 import { Button, EmptyState, Kicker, PageHeader } from "../../components/ui";
 import { type CreativeMedium, surprisePrompt } from "../../data/creativePrompts";
 import { useResource } from "../../lib/useResource";
 import {
-  type CreativeMediaItem, type CreativeUpload, type CreativeUploadMedium, deleteCreativeFile, deleteCreativeMedia,
-  downloadCreativeFile, generateCreativeImage, generateCreativeText as requestCreativeText, getCreativeMediaStatus,
-  getCreativeTrainingConsent, listCreativeMedia, listCreativeUploads, loadCreativeMediaObjectUrl, renameCreativeFile,
-  saveCreativeInput, setCreativeTrainingConsent, uploadCreativeFile,
+  type CreativeMediaItem, type CreativeUpload, type CreativeUploadMedium, deleteCreativeMedia,
+  generateCreativeImage, generateCreativeText as requestCreativeText, getCreativeMediaStatus,
+  getCreativeTrainingConsent, listCreativeMedia, loadCreativeMediaBlob, loadCreativeMediaObjectUrl,
+  saveCreativeInput, setCreativeTrainingConsent,
 } from "../../services/creativeMediaApi";
 import { ArchivedImage } from "./ArchivedImage";
 import { BriefField, GeneratedText, StudioConnection, briefProblem } from "./CreativeParts";
 import { CreativeLibrary } from "./CreativeLibrary";
+import { addToLibraryFile, deleteLibraryFile, downloadLibraryFile, libraryIsPermanent, listLibrary, renameLibraryFile } from "../../services/creativeLibrary";
+import { useAuth } from "../../lib/auth";
 import { VoiceRecorder } from "./VoiceRecorder";
 
 const tabs: { id: CreativeMedium; label: string; icon: "palette" | "play" | "journal" }[] = [
@@ -37,11 +39,23 @@ export function Creative() {
   // Each part of the page loads independently, so one slow or failing request never blocks the rest.
   const status = useResource(() => getCreativeMediaStatus());
   const media = useResource(() => listCreativeMedia());
-  const imageUploads = useResource(() => listCreativeUploads("image"));
-  const musicUploads = useResource(() => listCreativeUploads("music"));
-  const storyUploads = useResource(() => listCreativeUploads("story"));
+  const imageUploads = useResource(() => listLibrary("image"));
+  const musicUploads = useResource(() => listLibrary("music"));
+  const storyUploads = useResource(() => listLibrary("story"));
   const uploads = { image: imageUploads, music: musicUploads, story: storyUploads };
   const consent = useResource(() => getCreativeTrainingConsent());
+
+  // Signing in or out switches archives: reload what belongs to the current person.
+  const account = useAuth();
+  const accountKey = account.status === "signed-in" ? account.user.uid : account.status;
+  const [permanent, setPermanent] = useState(false);
+  const firstAccountKey = useRef(accountKey);
+  useEffect(() => {
+    void libraryIsPermanent().then(setPermanent);
+    if (firstAccountKey.current === accountKey) return;
+    firstAccountKey.current = accountKey;
+    media.reload(); imageUploads.reload(); musicUploads.reload(); storyUploads.reload();
+  }, [accountKey]); // reload only when the account changes
 
   const imageReady = !!status.data?.providerConfigured;
   const textReady = !!status.data?.textGenerationConfigured;
@@ -52,7 +66,7 @@ export function Creative() {
   const addToLibrary = async (medium: CreativeUploadMedium, file: File, successMessage?: string) => {
     setUploading(medium);
     try {
-      const item = await uploadCreativeFile(medium, file);
+      const item = await addToLibraryFile(medium, file);
       uploads[medium].setData((items) => [item, ...(items ?? [])]);
       toast({ message: successMessage ?? `“${item.displayName}” added to your library.` });
       return true;
@@ -65,7 +79,7 @@ export function Creative() {
   };
   const renameFile = async (item: CreativeUpload, name: string) => {
     try {
-      const updated = await renameCreativeFile(item.id, name);
+      const updated = await renameLibraryFile(item, name);
       uploads[item.medium].setData((items) => items?.map((file) => (file.id === item.id ? updated : file)));
       toast({ message: "Renamed." });
     } catch (error) { toast({ tone: "error", message: error instanceof Error ? error.message : "This file couldn’t be renamed." }); }
@@ -74,14 +88,14 @@ export function Creative() {
     const ok = await confirm({ title: "Remove this file?", message: `“${item.displayName}” will be permanently removed from your library.`, confirmLabel: "Remove", danger: true });
     if (!ok) return;
     try {
-      await deleteCreativeFile(item.id);
+      await deleteLibraryFile(item);
       uploads[item.medium].setData((items) => items?.filter((file) => file.id !== item.id));
       toast({ message: `Removed “${item.displayName}”.` });
     } catch (error) { toast({ tone: "error", message: error instanceof Error ? error.message : "This file couldn’t be removed." }); }
   };
   const downloadFile = async (item: CreativeUpload) => {
     try {
-      const blob = await downloadCreativeFile(item.id);
+      const blob = await downloadLibraryFile(item);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -106,7 +120,15 @@ export function Creative() {
     try {
       const item = await generateCreativeImage(artBrief.trim());
       media.setData((items) => [item, ...(items ?? []).filter((existing) => existing.id !== item.id)]);
-      toast({ message: "Your artwork is ready — it’s at the top of your gallery." });
+      if (permanent) {
+        // Keep a permanent copy in Your art files; the gallery itself expires after 30 days.
+        const blob = await loadCreativeMediaBlob(item.url);
+        const extension = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+        const file = new File([blob], `${safeFileName(titleFrom(item.prompt, "Manasika artwork"))}.${extension}`, { type: blob.type || "image/jpeg" });
+        await addToLibrary("image", file, "Your artwork is ready, and a permanent copy is in Your art files.");
+      } else {
+        toast({ message: "Your artwork is ready — it’s at the top of your gallery." });
+      }
     } catch (error) {
       toast({ tone: "error", message: error instanceof Error ? error.message : "The image couldn’t be created. Please try again." });
     } finally {
@@ -191,6 +213,7 @@ export function Creative() {
 
   const library = (medium: CreativeUploadMedium) => (
     <CreativeLibrary
+      permanent={permanent}
       medium={medium}
       items={uploads[medium].data ?? []}
       loading={uploads[medium].loading}

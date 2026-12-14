@@ -152,6 +152,7 @@ All API settings are environment variables. Locally they are read from `.env` in
 | `VITE_CREATIVE_MEDIA_API_URL` | *(empty: same origin)* | Public URL of the API. Baked in at **build** time, so rebuild after changing it. |
 | `MANASIKA_API_PROXY` | `http://127.0.0.1:4174` | Dev server only: where `/api` is proxied. |
 | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | *(empty: accounts off)* | Firebase web config. See [Accounts (Firebase)](#accounts-firebase). |
+| `VITE_FIREBASE_STORAGE_BUCKET` | *(empty: temporary archive)* | Optional, Blaze plan: keeps signed-in people's creative library permanently in Firebase Storage. |
 
 ### API (runtime)
 
@@ -215,9 +216,16 @@ Accounts are optional. Without a Firebase config the app runs in guest mode: eve
 - Reports are recorded once per person, and a post is hidden after three. Authors can delete their posts, and deleting an account deletes them too.
 - Treat the service-account key like a password: keep it only in Render's secret environment.
 
+**Permanent creative library (optional, Blaze plan).** Render's free plan wipes the API's disk on every deploy, so uploads and generated art are temporary there. To keep signed-in people's files permanently:
+1. Upgrade the Firebase project to **Blaze** (pay-as-you-go, with a no-cost usage tier) and open **Storage → Get started**.
+2. Publish [`storage.rules`](storage.rules) (or `npx firebase-tools deploy --only storage --project <project-id>`): each person can read and write only `users/{uid}/library/…`, up to 25 MB per file, with the same file types as the API.
+3. Set `VITE_FIREBASE_STORAGE_BUCKET` (e.g. `<project-id>.firebasestorage.app`) on the static site and redeploy.
+
+Signed-in people's library then lives in Firebase Storage, and new artwork gets a permanent copy there. Guests keep the temporary archive. Deleting an account deletes its files.
+
 The web config is public by design. What protects data is `firestore.rules` (each person can read and write only `users/{uid}`) and the API's check of every Firebase ID token. The Content-Security-Policy in `render.yaml` and `server/routes.mjs` already allows the Firebase endpoints.
 
-**Local development and tests** use the Firebase emulators (Java 11+): `npx firebase-tools@14 emulators:start --only auth,firestore --project demo-manasika`. Playwright starts them automatically and points the app at them with `window.__MANASIKA_FIREBASE__` (see `tests/fixtures/firebase.mjs`).
+**Local development and tests** use the Firebase emulators (Java 11+): `npx firebase-tools@14 emulators:start --only auth,firestore,storage --project demo-manasika`. Playwright starts them automatically and points the app at them with `window.__MANASIKA_FIREBASE__` (see `tests/fixtures/firebase.mjs`).
 
 ## Deploy to Render (recommended)
 
