@@ -114,6 +114,23 @@ subscribeAuth(() => {
   }
 });
 
+/** Deletes a signed-in account's creative archive (part of deleting the account). */
+export async function deleteAccountArchive(idToken: string) {
+  const response = await fetch(`${apiBase}/api/creative/account`, {
+    method: "DELETE",
+    headers: { "X-Firebase-Token": idToken },
+    credentials: apiBase ? "omit" : "same-origin",
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({})) as { error?: string };
+    throw new ApiError(body.error || `Request failed (${response.status}).`, response.status);
+  }
+  try {
+    localStorage.removeItem(sessionStorageKey);
+    localStorage.removeItem(sessionOwnerKey);
+  } catch { /* ignore */ }
+}
+
 export function startCreativeSession() {
   if (!sessionPromise) {
     sessionPromise = (async () => {

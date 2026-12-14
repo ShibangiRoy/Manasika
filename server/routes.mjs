@@ -8,8 +8,9 @@ import { clientIp, retryAfterSeconds, takeAll } from "./rateLimit.mjs";
 import { allowedOrigins, limits, storageQuotaPerSession, storageQuotaTotal, trainingArtworkPerSession, cloudflareAccountId, cloudflareApiToken, companionGroqKey, companionModelApiUrl, creativeUploadsDir, distDir, generationLimitPerHour, maxCreativeUploadBytes, maxImageBytes, mimeTypes, retentionDays, textProviderKey, trainingMediaDir } from "./config.mjs";
 import { creativeUploadDto, creativeUploadTypes, generateCreativeText, generateImage, mediaDto, storeTrainingExample, trainingEnabled } from "./creative.mjs";
 import { deleteTrainingExamples, insertTrainingConsent, trainingDatabase } from "./database.mjs";
-import { ensureSession, readBinary, readJson, sendJson, sessionAccount } from "./http.mjs";
-import { countTrainingArtwork, sumUploadBytesForAccount, sumUploadBytesTotal, deleteCreativeUpload, deleteMedia, getCreativeUpload, getMedia, insertCreativeInput, insertCreativeUpload, listCreativeUploads, listMedia, renameCreativeUpload } from "./queries.mjs";
+import { ensureSession, firebaseAccountId, readBinary, readJson, sendJson, sessionAccount } from "./http.mjs";
+import { verifyFirebaseIdToken } from "./firebaseAuth.mjs";
+import { deleteAccountRecords, countTrainingArtwork, sumUploadBytesForAccount, sumUploadBytesTotal, deleteCreativeUpload, deleteMedia, getCreativeUpload, getMedia, insertCreativeInput, insertCreativeUpload, listCreativeUploads, listMedia, renameCreativeUpload } from "./queries.mjs";
 
 /**
  * Security headers for every response. Keep in sync with the static-site headers in render.yaml.
@@ -82,6 +83,16 @@ export async function handleRequest(req, res) {
       if (!session) return sendJson(res, 429, { error: "Too many new sessions from this network. Please try again later." });
       if (session.error) return sendJson(res, 401, { error: "Your sign-in has expired. Please log in again." });
       return sendJson(res, 200, { ready: true, accountType: session.accountType, token: session.token });
+    }
+    // Account deletion: proves who's asking with a fresh Firebase ID token, then removes the archive.
+    if (req.method === "DELETE" && pathname === "/api/creative/account") {
+      const token = req.headers["x-firebase-token"];
+      let claims = null;
+      try { claims = typeof token === "string" ? await verifyFirebaseIdToken(token) : null; } catch { claims = null; }
+      if (!claims) return sendJson(res, 401, { error: "Please log in again to delete your account." });
+      const files = deleteAccountRecords(firebaseAccountId(claims.uid));
+      await Promise.all(files.map((file) => rm(file, { force: true }).catch(() => {})));
+      return sendJson(res, 200, { deleted: true });
     }
     const accountId = sessionAccount(req);
     if (!accountId) return sendJson(res, 401, { error: "Open Creative Space again to start a private archive session." });
