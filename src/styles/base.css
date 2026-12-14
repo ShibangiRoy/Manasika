@@ -8,10 +8,10 @@
   --ink: #33313b;
   --ink-soft: #65616d;
   --lavender: #b7a7d9;
-  --lavender-deep: #776397;
+  --lavender-deep: #6a5689; /* darkened from #776397 for 4.5:1 contrast on lavender tints */
   --lavender-pale: #eee9f7;
   --sage: #b7c9b0;
-  --sage-deep: #5f775f;
+  --sage-deep: #4f664f; /* darkened from #5f775f for 4.5:1 contrast on sage tints */
   --sage-pale: #e9f0e5;
   --rose: #d9a7ac;
   --rose-pale: #f7e9e8;

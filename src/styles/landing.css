@@ -17,6 +17,7 @@
   display: flex;
   gap: 28px;
 }
+.landing-nav nav a,
 .landing-nav nav button {
   border: 0;
   background: transparent;
@@ -325,4 +326,26 @@
 .landing-footer > span {
   font-size: 10px;
   color: var(--ink-soft);
+}
+.landing-nav nav a { color: var(--ink); text-decoration: none; transition: color 0.2s ease; }
+.landing-nav nav a:hover { color: var(--lavender-deep); }
+
+/* Mobile menu (the desktop nav is hidden on small screens) */
+.landing-menu-btn { display: none; }
+@media (max-width: 760px) {
+  .landing-nav { position: relative; }
+  .landing-menu-btn { display: grid; margin-left: auto; z-index: 31; }
+  .landing-menu-scrim { position: fixed; inset: 0; z-index: 29; border: 0; background: rgba(34, 31, 40, 0.3); backdrop-filter: blur(3px); animation: fade-in 0.2s ease both; }
+  .landing-nav .landing-mobile-menu {
+    display: grid; gap: 4px; position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 30;
+    padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: white; box-shadow: var(--shadow-lg);
+    animation: modal-in 0.3s var(--ease-spring, ease) both;
+  }
+  .landing-mobile-menu a { display: flex; align-items: center; min-height: 48px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+  .landing-mobile-menu a:hover { background: var(--warm); }
+  .landing-mobile-menu .btn { margin-top: 6px; }
+}
+@media (max-width: 760px) {
+  /* The nav's transparent-button reset must not strip the primary button inside the menu. */
+  .landing-nav .landing-mobile-menu .btn-primary { background: var(--ink); color: white; border-radius: 999px; justify-content: center; min-height: 48px; }
 }

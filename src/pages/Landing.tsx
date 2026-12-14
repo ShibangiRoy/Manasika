@@ -1,19 +1,39 @@
+import { useEffect, useState } from "react";
 import { Icon } from "../components/Icon";
+import { hrefFor } from "../lib/router";
 import { Button, Kicker, Logo } from "../components/ui";
 import { type IconName, type Page } from "../types";
 
+const landingLinks: [Page, string][] = [["discover", "Discover"], ["peace", "Peace Corner"], ["student", "Student Life"], ["cosmic", "Cosmic Corner"], ["contact", "Contact Us"]];
+
 export function Landing({ setPage }: { setPage: (p: Page) => void }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+  const link = ([page, label]: [Page, string]) => (
+    <a key={page} href={hrefFor(page)} onClick={(event) => { event.preventDefault(); setMenuOpen(false); setPage(page); }}>{label}</a>
+  );
   return (
     <div className="landing">
       <header className="landing-nav">
         <Logo onClick={() => setPage("home")} />
-        <nav>
-          <button onClick={() => setPage("discover")}>Discover</button>
-          <button onClick={() => setPage("peace")}>Peace Corner</button>
-          <button onClick={() => setPage("student")}>Student Life</button>
-          <button onClick={() => setPage("cosmic")}>Cosmic Corner</button>
-          <button onClick={() => setPage("contact")}>Contact Us</button>
-        </nav>
+        <nav aria-label="Main">{landingLinks.map(link)}</nav>
+        <button type="button" className="icon-btn landing-menu-btn" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="landing-mobile-menu" onClick={() => setMenuOpen(!menuOpen)}>
+          <Icon name={menuOpen ? "close" : "menu"} />
+        </button>
+        {menuOpen && (
+          <>
+            <button type="button" className="landing-menu-scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)} />
+            <nav id="landing-mobile-menu" className="landing-mobile-menu" aria-label="Main">
+              {landingLinks.map(link)}
+              <Button onClick={() => { setMenuOpen(false); setPage("onboarding"); }}>Begin your journey</Button>
+            </nav>
+          </>
+        )}
         <div className="landing-actions">
           <Button variant="ghost" onClick={() => setPage("dashboard")}>
             Sign in

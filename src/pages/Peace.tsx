@@ -41,7 +41,7 @@ export function Peace() {
           </button>
         }
       />
-      <div className="peace-tabs" role="tablist" aria-label="Practices">
+      <div className="peace-tabs" role="group" aria-label="Practices">
         <Tag active={exercise === "breathing"} onClick={() => setExercise("breathing")}>Guided breathing</Tag>
         <Tag active={exercise === "grounding"} onClick={() => setExercise("grounding")}>5–4–3–2–1 grounding</Tag>
         <Tag active={exercise === "body-scan"} onClick={() => setExercise("body-scan")}>Body scan</Tag>
