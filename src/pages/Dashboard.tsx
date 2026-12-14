@@ -3,6 +3,7 @@ import { Icon } from "../components/Icon";
 import { Button, Kicker, MoodPicker, PageHeader } from "../components/ui";
 import { articles } from "../data/articles";
 import { zodiacFromBirthDate, zodiacInfo, type ZodiacSign, zodiacSigns } from "../data/zodiac";
+import { usePreferences } from "../lib/preferences";
 import { navigate } from "../lib/router";
 import { READING_PROGRESS_KEY, type ReadingProgress } from "./Discover";
 import { localDateKey, useCurrentTime } from "../lib/dates";
@@ -33,7 +34,8 @@ export function Dashboard({
   const lowMood = mood !== null && mood >= 3;
   // The sign comes from the birth date (or the sign chosen in the atlas); no made-up default.
   const cosmicSign = zodiacFromBirthDate(birthDate) ?? chosenSign;
-  const showCosmic = !profile.dislikes.includes("Astrology");
+  const { cosmicEnabled } = usePreferences();
+  const showCosmic = cosmicEnabled && !profile.dislikes.includes("Astrology");
   const avoidBreathing = profile.dislikes.includes("Breathing exercises");
   const kindChoice = profile.likes.includes("Art") ? "creative" : profile.likes.includes("Music") ? "music" : profile.likes.includes("Writing") ? "reflective" : profile.likes.includes("Nature") || profile.likes.includes("Movement") ? "outside" : "gentle";
   const learning = nextArticle(progress, profile);

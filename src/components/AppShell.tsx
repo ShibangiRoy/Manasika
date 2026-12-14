@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { navItems } from "../data/content";
 import { preloadPage } from "../lib/lazyPages";
+import { usePreferences } from "../lib/preferences";
 import { hrefFor } from "../lib/router";
 import { type Page, type UserProfile } from "../types";
 import { Icon } from "./Icon";
@@ -26,6 +27,8 @@ export function AppShell({
   profile: UserProfile;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { cosmicEnabled } = usePreferences();
+  const visibleNav = navItems.filter((item) => cosmicEnabled || item.id !== "cosmic");
   const menuButton = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
 
@@ -86,7 +89,7 @@ export function AppShell({
           </button>
         </div>
         <nav className="side-nav" aria-label="Main navigation">
-          {navItems.map((item) => navLink(item, () => setMobileOpen(false)))}
+          {visibleNav.map((item) => navLink(item, () => setMobileOpen(false)))}
         </nav>
         <button className="profile-card" onClick={openSettings}>
           <span className="avatar">{profile.name.trim().slice(0, 1).toUpperCase() || "M"}</span>
@@ -100,7 +103,7 @@ export function AppShell({
       {mobileOpen && <button className="scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <main className="app-main" id="main-content">{children}</main>
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        {navItems.slice(0, 4).map((item) => navLink(item))}
+        {visibleNav.slice(0, 4).map((item) => navLink(item))}
         <button onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen}>
           <Icon name="menu" />
           <span>More</span>

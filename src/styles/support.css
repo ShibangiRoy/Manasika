@@ -156,3 +156,12 @@
 .support-script-preview { padding: 14px 16px; border-radius: var(--radius-sm); background: var(--lavender-pale); }
 .support-script-preview small { color: var(--lavender-deep); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; }
 .support-script-preview p { margin: 6px 0 0; line-height: 1.6; }
+
+/* Contact form */
+.contact-form { display: grid; gap: 14px; width: 100%; max-width: 560px; text-align: left; margin-top: 8px; }
+.contact-form fieldset { border: 0; padding: 0; margin: 0; }
+.contact-form legend { font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+.contact-note { margin: 0; font-size: 12px; color: var(--ink-soft); line-height: 1.55; }
+.contact-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.contact-hint { color: var(--ink-soft); font-size: 12px; }
+.btn.is-disabled { opacity: 0.45; pointer-events: none; }
